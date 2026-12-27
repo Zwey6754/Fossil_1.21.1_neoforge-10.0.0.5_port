@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -39,14 +40,14 @@ public class Quagga extends AbstractChestedHorse {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(DATA_VARIANT, "");
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_VARIANT, "");
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        if (!level.isClientSide && DATA_CUSTOM_NAME.equals(key)) {
+        if (!level().isClientSide && DATA_CUSTOM_NAME.equals(key)) {
             variantHolder.onNameChanged();
         }
         super.onSyncedDataUpdated(key);
@@ -66,9 +67,9 @@ public class Quagga extends AbstractChestedHorse {
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag) {
-        variantHolder.onSpawn(dataTag);
-        return super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData spawnData) {
+        variantHolder.onSpawn(null);
+        return super.finalizeSpawn(level, difficulty, reason, spawnData);
     }
 
     public void applyBirthVariants() {
@@ -80,17 +81,17 @@ public class Quagga extends AbstractChestedHorse {
     }
 
     @Override
-    protected void randomizeAttributes() {
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(generateRandomMaxHealth());
-        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(generateRandomSpeed());
-        getAttribute(Attributes.JUMP_STRENGTH).setBaseValue(generateRandomJumpStrength());
+    protected void randomizeAttributes(RandomSource random) {
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(generateMaxHealth(random::nextInt));
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(generateSpeed(random::nextDouble));
+        getAttribute(Attributes.JUMP_STRENGTH).setBaseValue(generateJumpStrength(random::nextDouble));
     }
 
     @Override
     public @NotNull InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.is(ModItems.DINOPEDIA.get())) {
-            return InteractionResult.sidedSuccess(this.level.isClientSide);
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
         }
         return super.mobInteract(player, hand);
     }
@@ -115,10 +116,8 @@ public class Quagga extends AbstractChestedHorse {
         return child;
     }
 
-    @Override
-    public double getPassengersRidingOffset() {
-        return super.getPassengersRidingOffset() + 0.25;
-    }
+    //1.21.1: getPassengersRidingOffset() removed; passenger seat height now comes from EntityAttachments
+    //(EntityType.Builder#passengerAttachment). TODO(Phase 5): re-apply the +0.25 seat offset there if riders sit low.
 
     @Nullable
     @Override

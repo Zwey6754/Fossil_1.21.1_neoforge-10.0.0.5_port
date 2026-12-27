@@ -3,10 +3,9 @@ package com.github.teamfossilsarcheology.fossil.network;
 import com.github.teamfossilsarcheology.fossil.sounds.ModMusic;
 import com.github.teamfossilsarcheology.fossil.sounds.ModSounds;
 import com.github.teamfossilsarcheology.fossil.sounds.MusicHandler;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.Env;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.Musics;
@@ -21,7 +20,7 @@ public class S2CMusicMessage {
     private final SoundEvent soundEvent;
 
     private S2CMusicMessage(FriendlyByteBuf buf) {
-        this(Registry.SOUND_EVENT.byId(buf.readVarInt()));
+        this(BuiltInRegistries.SOUND_EVENT.byId(buf.readVarInt()));
     }
 
     public S2CMusicMessage(SoundEvent soundEvent) {
@@ -29,7 +28,7 @@ public class S2CMusicMessage {
     }
 
     private void write(FriendlyByteBuf buf) {
-        buf.writeVarInt(Registry.SOUND_EVENT.getId(soundEvent));
+        buf.writeVarInt(BuiltInRegistries.SOUND_EVENT.getId(soundEvent));
     }
 
     private void apply(Supplier<NetworkManager.PacketContext> contextSupplier) {
@@ -37,7 +36,7 @@ public class S2CMusicMessage {
         contextSupplier.get().queue(() -> MusicHandler.startMusic(getMusic(soundEvent)));
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(S2CMusicMessage.class, S2CMusicMessage::write, S2CMusicMessage::new, S2CMusicMessage::apply);
     }
 

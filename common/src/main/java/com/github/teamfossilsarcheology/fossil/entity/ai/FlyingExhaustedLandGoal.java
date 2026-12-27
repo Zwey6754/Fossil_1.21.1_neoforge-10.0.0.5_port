@@ -32,7 +32,7 @@ public class FlyingExhaustedLandGoal extends Goal {
         if (dino.isVehicle() || !dino.isFlying() || !dino.isExhausted()) {
             return false;
         }
-        if (dino.level.getGameTime() < nextSearchTick) {
+        if (dino.level().getGameTime() < nextSearchTick) {
             return false;
         }
         return !hasLandingTarget();
@@ -46,7 +46,7 @@ public class FlyingExhaustedLandGoal extends Goal {
         if (landing) {
             return hasLandingTarget();
         }
-        return dino.level.getGameTime() < nextSearchTick;
+        return dino.level().getGameTime() < nextSearchTick;
     }
 
     @Override
@@ -58,7 +58,7 @@ public class FlyingExhaustedLandGoal extends Goal {
         } else {
             landing = false;
             dino.moveTo(findExploreTarget(), false, true);
-            nextSearchTick = dino.level.getGameTime() + SEARCH_COOLDOWN;
+            nextSearchTick = dino.level().getGameTime() + SEARCH_COOLDOWN;
         }
     }
 
@@ -78,7 +78,7 @@ public class FlyingExhaustedLandGoal extends Goal {
         float yRot = (dino.yBodyRot + (dino.getRandom().nextFloat() - 0.5f) * 60) * Mth.DEG_TO_RAD;
         double x = dino.getX() - Mth.sin(yRot) * 32;
         double z = dino.getZ() + Mth.cos(yRot) * 32;
-        int surface = dino.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+        int surface = dino.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
         double y = Math.max(dino.getY(), surface + 8);
         y = Math.min(y, FossilConfig.getInt(FossilConfig.FLYING_TARGET_MAX_HEIGHT));
         return new Vec3(x, y, z);

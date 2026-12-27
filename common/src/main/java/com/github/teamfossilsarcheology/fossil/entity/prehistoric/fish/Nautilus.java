@@ -24,23 +24,22 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib3.core.AnimationState;
-import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
-import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.PlayState;
 
 import java.util.List;
 
 public class Nautilus extends PrehistoricFish {
-    public static final String ANIMATIONS = "nautilus.animation.json";
-    public static final String IDLE = "animation.nautilus.idle";
-    public static final String SWIM_BACKWARDS = "animation.nautilus.swim_backwards";
-    public static final String SWIM_FORWARDS = "animation.nautilus.swim_forwards";
-    public static final String SHELL_RETRACT = "animation.nautilus.shell_retract";
-    public static final String SHELL_HOLD = "animation.nautilus.shell_hold";
-    public static final String SHELL_EMERGE = "animation.nautilus.shell_emerge";
-    public static final String BEACHED = "animation.nautilus.land";
+    private static final String SWIM_BACKWARDS = "animation.nautilus.swim_backwards";
+    private static final String SWIM_FORWARDS = "animation.nautilus.swim_forwards";
+    private static final String SHELL_RETRACT = "animation.nautilus.shell_retract";
+    private static final String SHELL_EMERGE = "animation.nautilus.shell_emerge";
+
+    private static final RawAnimation SHELL_CLOSE = RawAnimation.begin().thenPlay(SHELL_RETRACT);
+    private static final RawAnimation SHELL_OPEN = RawAnimation.begin().thenPlay(SHELL_EMERGE);
+
     private static final EntityDataAccessor<Boolean> IS_IN_SHELL = SynchedEntityData.defineId(Nautilus.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDimensions SHELL_DIMENSIONS = EntityDimensions.fixed(1, 0.5f);
     private float ticksUntilShellUpdate = 0;
@@ -64,9 +63,9 @@ public class Nautilus extends PrehistoricFish {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(IS_IN_SHELL, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(IS_IN_SHELL, false);
     }
 
     @Override
@@ -89,7 +88,7 @@ public class Nautilus extends PrehistoricFish {
     @Override
     public void travel(Vec3 travelVector) {
         if (isInShell() && isInWater()) {
-            if (!level.isClientSide) {
+            if (!level().isClientSide) {
                 setDeltaMovement(0, -0.05, 0);
                 move(MoverType.SELF, getDeltaMovement());
             }
@@ -101,7 +100,7 @@ public class Nautilus extends PrehistoricFish {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level.isClientSide) {
+        if (!level().isClientSide) {
             if (ticksUntilShellUpdate > 0) {
                 ticksUntilShellUpdate--;
             }
@@ -112,7 +111,7 @@ public class Nautilus extends PrehistoricFish {
                 resetFallDistance();
             }
             if (ticksUntilShellUpdate == 0) {
-                List<LivingEntity> nearbyMobs = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2, 2, 2), Nautilus::getsScaredBy);
+                List<LivingEntity> nearbyMobs = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2, 2, 2), Nautilus::getsScaredBy);
                 if (!nearbyMobs.isEmpty()) {
                     closeShell();
                 }
@@ -132,18 +131,18 @@ public class Nautilus extends PrehistoricFish {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose pose) {
-        return shouldBeBeached() ? SHELL_DIMENSIONS : super.getDimensions(pose);
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose pose) {
+        return shouldBeBeached() ? SHELL_DIMENSIONS : super.getDefaultDimensions(pose);
     }
 
     @Override
     protected @NotNull InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.is(Items.FLINT)) {
-            if (!level.isClientSide) {
+            if (!level().isClientSide) {
                 openShell();
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level().isClientSide);
         }
         return super.mobInteract(player, hand);
     }
@@ -174,10 +173,10 @@ public class Nautilus extends PrehistoricFish {
     }
 
     private boolean shouldBeBeached() {
-        if (isInWater() || level.getFluidState(blockPosition()).is(FluidTags.WATER)) {
+        if (isInWater() || level().getFluidState(blockPosition()).is(FluidTags.WATER)) {
             return false;
         }
-        return isOnGround() || !level.getFluidState(blockPosition().below()).is(FluidTags.WATER);
+        return onGround() || !level().getFluidState(blockPosition().below()).is(FluidTags.WATER);
     }
 
     public boolean isInShell() {
@@ -193,7 +192,7 @@ public class Nautilus extends PrehistoricFish {
     }
 
     public void closeShell() {
-        if (!entityData.get(IS_IN_SHELL)) {
+        if (Boolean.FALSE.equals(entityData.get(IS_IN_SHELL))) {
             ticksInShell = 0;
         }
         entityData.set(IS_IN_SHELL, true);
@@ -207,38 +206,32 @@ public class Nautilus extends PrehistoricFish {
     }
 
     @Override
-    public void registerControllers(AnimationData data) {
-        data.addAnimationController(new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 20, event -> {
-            var ctrl = event.getController();
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
+        controllerRegistrar.add(new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 20, state -> {
+            var ctrl = state.getController();
             if (shouldBeBeached()) {
-                ctrl.setAnimation(new AnimationBuilder().addAnimation(nextBeachedAnimation().animation.animationName));
+                ctrl.setAnimation(RawAnimation.begin().thenPlay(nextBeachedAnimation().animation.name()));
             } else if (isInShell() && isInWater()) {
                 return AnimationLogic.fadeOut(ctrl);
-            } else if (event.isMoving()) {
-                ctrl.setAnimation(new AnimationBuilder().addAnimation(nextWalkingAnimation().animation.animationName));
+            } else if (getAnimationLogic().isMoving()) {
+                ctrl.setAnimation(RawAnimation.begin().thenPlay(nextWalkingAnimation().animation.name()));
             } else {
                 var anim = nextIdleAnimation();
                 if (anim == null) {
                     return AnimationLogic.fadeOut(ctrl);
                 }
-                ctrl.setAnimation(new AnimationBuilder().addAnimation(anim.animation.animationName));
+                ctrl.setAnimation(RawAnimation.begin().thenPlay(anim.animation.name()));
             }
             return PlayState.CONTINUE;
         }));
-        data.addAnimationController(new PausableAnimationController<>(this, "Shell", 4, this::shellPredicate));
+        controllerRegistrar.add(new PausableAnimationController<>(this, "Shell", 4, this::shellPredicate));
     }
 
-    private PlayState shellPredicate(AnimationEvent<Nautilus> event) {
-        var ctrl = event.getController();
-        var anim = ctrl.getCurrentAnimation();
-        if (event.getAnimatable().isInShell()) {
-            if (anim == null || anim.animationName.equals(SHELL_EMERGE) && ctrl.getAnimationState() == AnimationState.Stopped) {
-                ctrl.setAnimation(new AnimationBuilder().addAnimation(SHELL_RETRACT).addAnimation(SHELL_HOLD));
-            }
-        } else {
-            if (anim != null && anim.animationName.equals(SHELL_HOLD)) {
-                ctrl.setAnimation(new AnimationBuilder().addAnimation(SHELL_EMERGE));
-            }
+    private PlayState shellPredicate(AnimationState<Nautilus> state) {
+        if (state.getAnimatable().isInShell()) {
+            state.setAnimation(SHELL_CLOSE);
+        } else if (state.isCurrentAnimation(SHELL_CLOSE)) {
+            state.setAnimation(SHELL_OPEN);
         }
         return PlayState.CONTINUE;
     }

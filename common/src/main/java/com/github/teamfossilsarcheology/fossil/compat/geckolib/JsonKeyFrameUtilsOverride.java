@@ -4,11 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import software.bernie.geckolib3.core.easing.EasingType;
-import software.bernie.geckolib3.core.keyframe.KeyFrame;
-import software.bernie.geckolib3.core.molang.MolangParser;
-import software.bernie.geckolib3.util.json.JsonKeyFrameUtils;
-import software.bernie.shadowed.eliotlash.mclib.math.IValue;
+import software.bernie.geckolib.animation.EasingType;
+import software.bernie.geckolib.animation.keyframe.Keyframe;
+import software.bernie.geckolib.loading.math.MathValue;
 
 import java.math.BigDecimal;
 import java.util.AbstractMap;
@@ -19,17 +17,17 @@ import java.util.Map;
 /**
  * Adds support for Bedrock {@code "lerp_mode": "catmullrom"} keyframes from GeckoLib 4
  * <p>
- * Each {@code catmullrom} keyframe gets mapped to a {@link EasingType#CUSTOM} easing and turned into a {@link CatmullRomKeyFrame} that stores the two neighboring values.
+ * Each {@code catmullrom} keyframe gets mapped to a {@link EasingType#CATMULLROM} easing and turned into a {@link CatmullRomKeyFrame} that stores the two neighboring values.
  * During runtime these get calculated in {@link CatmullRomAnimationPoint} and used in {@link AnimationProcessorOverride} for a custom spline
  * <p>
- * This of course prevents any of the actual custom easing type, but we don't use it for F&A
+ * GeckoLib's own catmullrom easing does not use the neighboring values, so it gets replaced for F&A
  */
 public class JsonKeyFrameUtilsOverride {
 
     /**
-     * Runs at the beginning of {@link JsonKeyFrameUtils#convertJson(List, boolean, MolangParser)} to modify each keyframe so that GeckoLib 3 can parse it
+     * Runs at the beginning of {@code BakedAnimationsAdapter#getKeyframes} to modify each keyframe so that GeckoLib 4 can parse it
      * <p>
-     * Each {@code catmullrom} keyframe gets mapped to a {@link EasingType#CUSTOM} easing and turned into a {@link CatmullRomKeyFrame} that stores the two neighboring values
+     * Each {@code catmullrom} keyframe gets mapped to a {@link EasingType#CATMULLROM} easing and turned into a {@link CatmullRomKeyFrame} that stores the two neighboring values
      *
      * @return the converted entries with all non catmullrom keyframes being unchanged
      */
@@ -71,7 +69,7 @@ public class JsonKeyFrameUtilsOverride {
             if (postVector != null) {
                 JsonObject newKeyFrame = new JsonObject();
                 newKeyFrame.add("vector", postVector);
-                newKeyFrame.add("easing", new JsonPrimitive("CUSTOM"));
+                newKeyFrame.add("easing", new JsonPrimitive("catmullrom"));
                 frames.add(new AbstractMap.SimpleEntry<>(timestamp, newKeyFrame));
             }
         }
@@ -90,28 +88,28 @@ public class JsonKeyFrameUtilsOverride {
     }
 
     /**
-     * Stores the spline neighbors of every {@link EasingType#CUSTOM} keyframe in {@link KeyFrame#easingArgs}.
+     * Stores the spline neighbors of every {@link EasingType#CATMULLROM} keyframe in {@link Keyframe#easingArgs}.
      * <p>
      * Additionally if there is only one keyframe it gets reset to linear
      *
      * @param frames modified in place
      */
-    public static void addSplineArgs(List<KeyFrame<IValue>> frames) {
+    public static void addSplineArgs(List<Keyframe<MathValue>> frames) {
         if (frames.size() == 1) {
-            KeyFrame<IValue> frame = frames.get(0);
+            Keyframe<MathValue> frame = frames.get(0);
 
-            if (frame.easingType != EasingType.Linear) {
-                frames.set(0, new KeyFrame<>(frame.getLength(), frame.getStartValue(), frame.getEndValue()));
+            if (frame.easingType() != EasingType.LINEAR) {
+                frames.set(0, new Keyframe<>(frame.length(), frame.startValue(), frame.endValue()));
             }
             return;
         }
 
         for (int i = 0; i < frames.size(); i++) {
-            KeyFrame<IValue> frame = frames.get(i);
-            if (frame.easingType == EasingType.CUSTOM) {
-                IValue p0 = i < 2 ? frame.getStartValue() : frames.get(i - 2).getEndValue();
-                IValue p3 = i + 1 >= frames.size() ? frame.getEndValue() : frames.get(i + 1).getEndValue();
-                frames.set(i, new CatmullRomKeyFrame(frame.getLength(), frame.getStartValue(), frame.getEndValue(), p0, p3));
+            Keyframe<MathValue> frame = frames.get(i);
+            if (frame.easingType() == EasingType.CATMULLROM) {
+                MathValue p0 = i < 2 ? frame.startValue() : frames.get(i - 2).endValue();
+                MathValue p3 = i + 1 >= frames.size() ? frame.endValue() : frames.get(i + 1).endValue();
+                frames.set(i, CatmullRomKeyFrame.create(frame.length(), frame.startValue(), frame.endValue(), p0, p3));
             }
         }
     }

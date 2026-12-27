@@ -3,7 +3,6 @@ package com.github.teamfossilsarcheology.fossil.network;
 import com.github.teamfossilsarcheology.fossil.entity.animation.AnimationCategory;
 import com.github.teamfossilsarcheology.fossil.entity.animation.AnimationLogic;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricAnimatable;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.Env;
 import net.minecraft.network.FriendlyByteBuf;
@@ -19,7 +18,7 @@ public class S2CSyncActiveAnimationMessage {
     private final String controller;
     private final String animationName;
     private final AnimationCategory category;
-    private final double ticks;
+    private final int ticks;
     private final double speed;
     private final boolean loop;
 
@@ -29,7 +28,7 @@ public class S2CSyncActiveAnimationMessage {
         this.animationName = buf.readUtf();
         String name = buf.readUtf();
         this.category = AnimationCategory.CATEGORIES.stream().filter(category1 -> category1.name().equals(name)).findFirst().orElse(AnimationCategory.NONE);
-        this.ticks = buf.readDouble();
+        this.ticks = buf.readInt();
         this.speed = buf.readDouble();
         this.loop = buf.readBoolean();
     }
@@ -49,7 +48,7 @@ public class S2CSyncActiveAnimationMessage {
         buf.writeUtf(controller);
         buf.writeUtf(animationName);
         buf.writeUtf(category.name());
-        buf.writeDouble(ticks);
+        buf.writeInt(ticks);
         buf.writeDouble(speed);
         buf.writeBoolean(loop);
     }
@@ -60,10 +59,10 @@ public class S2CSyncActiveAnimationMessage {
             if (contextSupplier.get().getPlayer() == null) {//Can happen on world load
                 return;
             }
-            Entity entity = contextSupplier.get().getPlayer().level.getEntity(entityId);
+            Entity entity = contextSupplier.get().getPlayer().level().getEntity(entityId);
             if (entity instanceof PrehistoricAnimatable<?> prehistoric) {
                 if (prehistoric.getAllAnimations().containsKey(animationName)) {
-                    double endTick = entity.level.getGameTime() + prehistoric.getAnimation(animationName).animation.animationLength;
+                    double endTick = entity.level().getGameTime() + prehistoric.getAnimation(animationName).animation.length();
                     AnimationLogic.ActiveAnimationInfo activeAnimationInfo = new AnimationLogic.Builder(animationName, endTick, category)
                             .forced().transitionLength(ticks).speed(speed).loop(loop).build();
                     prehistoric.getAnimationLogic().addNextAnimation(controller, activeAnimationInfo);
@@ -72,7 +71,7 @@ public class S2CSyncActiveAnimationMessage {
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(S2CSyncActiveAnimationMessage.class, S2CSyncActiveAnimationMessage::write, S2CSyncActiveAnimationMessage::new, S2CSyncActiveAnimationMessage::apply);
     }
 }

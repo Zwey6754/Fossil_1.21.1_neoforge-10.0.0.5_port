@@ -3,6 +3,7 @@ package com.github.teamfossilsarcheology.fossil.block.custom_blocks;
 import com.github.teamfossilsarcheology.fossil.datafixers.InvisibleLeavesFix;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -14,7 +15,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Random;
 
 /**
  * No longer used. Only kept registered so old worlds don't run into missing registry entries. Existing blocks are removed by
@@ -23,7 +23,7 @@ import java.util.Random;
 @Deprecated(forRemoval = true, since = "10.0.0.0")
 public class InvisibleLeavesBlock extends LeavesBlock {
     public InvisibleLeavesBlock() {
-        super(Properties.copy(Blocks.AIR).randomTicks());
+        super(Properties.ofFullCopy(Blocks.AIR).randomTicks());
     }
 
     @Override
@@ -32,7 +32,7 @@ public class InvisibleLeavesBlock extends LeavesBlock {
     }
 
     @Override
-    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, Random random) {
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         level.removeBlock(pos, false);
     }
 
@@ -52,7 +52,7 @@ public class InvisibleLeavesBlock extends LeavesBlock {
     }
 
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, Random random) {
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
 
     }
 }

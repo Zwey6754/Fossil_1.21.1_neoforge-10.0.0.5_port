@@ -4,7 +4,6 @@ package com.github.teamfossilsarcheology.fossil.compat.jei;
 import com.github.teamfossilsarcheology.fossil.compat.RecipeCompatUtil;
 import com.github.teamfossilsarcheology.fossil.recipe.ModRecipes;
 import com.github.teamfossilsarcheology.fossil.recipe.WithFuelRecipe;
-import com.mojang.blaze3d.vertex.PoseStack;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -14,6 +13,7 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -31,10 +31,10 @@ public abstract class WithFuelCategory<T extends WithFuelRecipe> implements IRec
     }
 
     @Override
-    public void draw(@NotNull T recipe, @NotNull IRecipeSlotsView recipeSlotsView, @NotNull PoseStack poseStack, double mouseX, double mouseY) {
+    public void draw(@NotNull T recipe, @NotNull IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
         Component duration = RecipeCompatUtil.recipeDuration(recipe.getDuration());
-        font.draw(poseStack, duration, 96 - font.width(duration) - 2f, 55f - font.lineHeight, 0x808080);
+        guiGraphics.drawString(font, duration, 96 - font.width(duration) - 2, 55 - font.lineHeight, 0x808080, false);
     }
 
     @Override
@@ -48,7 +48,7 @@ public abstract class WithFuelCategory<T extends WithFuelRecipe> implements IRec
                         tooltip.add(fuelDuration);
                     }
                 }));
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 96 - 16 - 5, 5).addIngredients(Ingredient.of(recipe.getResultItem()));
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 96 - 16 - 5, 5).addIngredients(Ingredient.of(recipe.getResultItem(null)));
     }
 
     @Override
@@ -59,10 +59,5 @@ public abstract class WithFuelCategory<T extends WithFuelRecipe> implements IRec
     @Override
     public @NotNull IDrawable getIcon() {
         return icon;
-    }
-
-    @Override
-    public ResourceLocation getUid() {
-        return getRecipeType().getUid();
     }
 }

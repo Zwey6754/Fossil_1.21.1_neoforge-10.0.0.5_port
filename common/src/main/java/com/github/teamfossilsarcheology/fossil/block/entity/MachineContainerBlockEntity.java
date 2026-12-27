@@ -3,6 +3,7 @@ package com.github.teamfossilsarcheology.fossil.block.entity;
 import com.github.teamfossilsarcheology.fossil.block.custom_blocks.CustomEntityBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -16,6 +17,8 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -40,7 +43,7 @@ public abstract class MachineContainerBlockEntity extends BaseContainerBlockEnti
     public static final int COOKING_TOTAL_TIME = 3;
     protected static final int NO_FUEL_SLOT = -1;
     private static final String FUEL_ITEM_KEY = "FuelItem";
-    protected final NonNullList<ItemStack> items;
+    protected NonNullList<ItemStack> items;
     protected int litTime; //fuel goes from x to 0
     protected int litDuration; //fuel x
     protected int cookingProgress; //item goes from 0 to x
@@ -226,10 +229,10 @@ public abstract class MachineContainerBlockEntity extends BaseContainerBlockEnti
     }
 
     @Nullable
-    protected <C extends Container, T extends Recipe<C>> T findRecipe(RecipeType<T> type, C container) {
+    protected <I extends RecipeInput, T extends Recipe<I>> T findRecipe(RecipeType<T> type, I container) {
         RecipeManager recipeManager = level.getRecipeManager();
         if (level.isClientSide) {
-            return recipeManager.getRecipeFor(type, container, level).orElse(null);
+            return recipeManager.getRecipeFor(type, container, level).map(RecipeHolder::value).orElse(null);
         }
         //First check cached recipe
         if (cachedRecipe != null && cachedRecipe.getType() == type && cachedRecipeManager.get() == recipeManager) {
@@ -238,12 +241,12 @@ public abstract class MachineContainerBlockEntity extends BaseContainerBlockEnti
                 return recipe;
             }
         }
-        Optional<T> recipe = recipeManager.getRecipeFor(type, container, level);
+        Optional<RecipeHolder<T>> recipe = recipeManager.getRecipeFor(type, container, level);
         if (recipe.isPresent()) {
-            cachedRecipe = recipe.get();
+            cachedRecipe = recipe.get().value();
             cachedRecipeManager = new WeakReference<>(recipeManager);
         }
-        return recipe.orElse(null);
+        return recipe.map(RecipeHolder::value).orElse(null);
     }
 
     protected boolean insertIntoOutputs(ItemStack result, int from, int to) {
@@ -264,7 +267,7 @@ public abstract class MachineContainerBlockEntity extends BaseContainerBlockEnti
     }
 
     private static boolean canMerge(ItemStack stack, ItemStack result) {
-        return stack.sameItem(result) && stack.getCount() + result.getCount() <= stack.getMaxStackSize();
+        return ItemStack.isSameItem(stack, result) && stack.getCount() + result.getCount() <= stack.getMaxStackSize();
     }
 
     /**
@@ -284,38 +287,43 @@ public abstract class MachineContainerBlockEntity extends BaseContainerBlockEnti
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        ContainerHelper.loadAllItems(tag, items);
-        litTime = tag.getShort("LitTime");
-        litDuration = tag.getShort("LitDuration");
-        cookingProgress = tag.getShort("CookingProgress");
-        cookingTotalTime = tag.getShort("CookingTotalTime");
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ContainerHelper.loadAllItems(tag, getItems(), registries);
+        this.litTime = tag.getShort("LitTime");
+        this.litDuration = tag.getShort("LitDuration");
+        this.cookingProgress = tag.getShort("CookingProgress");
+        this.cookingTotalTime = tag.getShort("CookingTotalTime");
         if (usesFuel()) {
             ListTag listTag = tag.getList(FUEL_ITEM_KEY, Tag.TAG_COMPOUND);
             if (!listTag.isEmpty()) {
-                fuel = ItemStack.of(listTag.getCompound(0));
+                fuel = ItemStack.parseOptional(registries, listTag.getCompound(0));
             }
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         tag.putShort("LitTime", (short) litTime);
         tag.putShort("LitDuration", (short) litDuration);
         tag.putShort("CookingProgress", (short) cookingProgress);
         tag.putShort("CookingTotalTime", (short) cookingTotalTime);
-        ContainerHelper.saveAllItems(tag, items);
-        if (usesFuel()) {
+        ContainerHelper.saveAllItems(tag, getItems(), registries);
+        if (usesFuel() && !fuel.isEmpty()) {
             ListTag listTag = new ListTag();
-            listTag.add(fuel.save(new CompoundTag()));
+            listTag.add(fuel.save(registries, new CompoundTag()));
             tag.put(FUEL_ITEM_KEY, listTag);
         }
     }
 
     public @NotNull NonNullList<ItemStack> getItems() {
         return items;
+    }
+
+    @Override
+    protected void setItems(@NotNull NonNullList<ItemStack> items) {
+        this.items = items;
     }
 
     @Override
@@ -364,7 +372,7 @@ public abstract class MachineContainerBlockEntity extends BaseContainerBlockEnti
     @Override
     public void setItem(int slot, @NotNull ItemStack stack) {
         ItemStack current = items.get(slot);
-        boolean sameItem = !stack.isEmpty() && stack.sameItem(current) && ItemStack.tagMatches(stack, current);
+        boolean sameItem = !stack.isEmpty() && ItemStack.isSameItem(stack, current) && ItemStack.isSameItemSameComponents(stack, current);
         items.set(slot, stack);
         if (stack.getCount() > getMaxStackSize()) {
             stack.setCount(getMaxStackSize());

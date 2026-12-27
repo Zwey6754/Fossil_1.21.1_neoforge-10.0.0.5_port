@@ -1,0 +1,10 @@
+{
+  "type": "fossil:culture_vat",
+  "input": {
+    "item": "fossil:bee_dna"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:artificial_honeycomb"
+  }
+}

@@ -4,7 +4,6 @@ import com.github.teamfossilsarcheology.fossil.entity.monster.AnuBoss;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.shadowed.eliotlash.mclib.utils.MathHelper;
 
 public class AnuMoveControl extends MoveControl {
     private final AnuBoss anu;
@@ -37,7 +36,7 @@ public class AnuMoveControl extends MoveControl {
                 Vec3 next = current.add(newX, newY, newZ);
                 mob.setDeltaMovement(new Vec3(next.x, Double.isNaN(next.y) ? 0 : next.y, next.z));
                 float angle = (float) (Math.atan2(next.z, next.x) * Mth.RAD_TO_DEG) - 90;
-                float rotation = MathHelper.wrapDegrees(angle - mob.getYRot());
+                float rotation = Mth.wrapDegrees(angle - mob.getYRot());
                 mob.setYRot(mob.getYRot() + rotation);
             }
         } else {

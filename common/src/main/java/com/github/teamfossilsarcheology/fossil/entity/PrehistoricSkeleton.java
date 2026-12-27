@@ -16,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -37,19 +38,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.manager.AnimationData;
-import software.bernie.geckolib3.core.manager.AnimationFactory;
-import software.bernie.geckolib3.util.GeckoLibUtil;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 
 import static com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricEntityInfo.*;
 
-public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySpawnExtension {
+public class PrehistoricSkeleton extends Entity implements GeoEntity, EntitySpawnExtension {
     private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(PrehistoricSkeleton.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> INFO_TYPE = SynchedEntityData.defineId(PrehistoricSkeleton.class, EntityDataSerializers.STRING);
-    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private boolean droppedBiofossil;
     private ItemStack fossilItem = ItemStack.EMPTY;
     private float frustumWidthRadius;
@@ -64,9 +65,9 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(AGE, 0);
-        entityData.define(INFO_TYPE, TRICERATOPS.name());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(AGE, 0);
+        builder.define(INFO_TYPE, TRICERATOPS.name());
     }
 
     @Override
@@ -92,7 +93,7 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
             entityData.set(INFO_TYPE, PrehistoricEntityInfo.TRICERATOPS.name());
         }
         if (compound.contains("FossilItem", Tag.TAG_COMPOUND)) {
-            fossilItem = ItemStack.of(compound.getCompound("FossilItem"));
+            fossilItem = ItemStack.parseOptional(level().registryAccess(), compound.getCompound("FossilItem"));
         }
         if (fossilItem.isEmpty()) {
             //Skeletons saved before the fossil item was stored
@@ -103,9 +104,9 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
     @Override
     protected void addAdditionalSaveData(CompoundTag compound) {
         compound.putInt("Age", getAge());
-        compound.putString("Type", entityData.get(INFO_TYPE));
+        compound.putString("Type", getInfoType());
         if (!fossilItem.isEmpty()) {
-            compound.put("FossilItem", fossilItem.save(new CompoundTag()));
+            compound.put("FossilItem", fossilItem.save(level().registryAccess(), new CompoundTag()));
         }
     }
 
@@ -126,6 +127,7 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
 
     @Override
     public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+        //PrehistoricSkeleton extends Entity (not LivingEntity), where getDimensions(Pose) is still overridable.
         return info().entityType().getDimensions().scale(getScale());
     }
 
@@ -143,20 +145,20 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
                 double d2 = player.getZ() - this.getZ();
                 setYRot(Util.yawToYRot(Mth.atan2(d2, d0) * Mth.RAD_TO_DEG));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level().isClientSide);
         } else if (stack.is(Items.BONE) && !isAdult()) {
-            if (!level.isClientSide) {
+            if (!level().isClientSide) {
                 playSound(SoundEvents.SKELETON_AMBIENT, 0.8f, 1);
                 setAge(getAge() + 1);
                 stack.shrink(1);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level().isClientSide);
         } else if (stack.is(ModItemTags.UNIQUE_BONES) && stack.getItem() instanceof DinoBoneItem boneItem && boneItem.getInfo() instanceof PrehistoricEntityInfo info) {
-            if (!level.isClientSide) {
+            if (!level().isClientSide) {
                 setInfoType(info);
                 playSound(SoundEvents.SKELETON_AMBIENT, 0.8f, 1);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level().isClientSide);
         }
         return super.interact(player, hand);
     }
@@ -164,8 +166,8 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (amount > 0) {
-            level.playSound(null, blockPosition(), SoundEvents.SKELETON_HURT, SoundSource.NEUTRAL, 1, (random.nextFloat() - random.nextFloat()) * 0.2f + 1.5f);
-            if (!level.isClientSide) {
+            level().playSound(null, blockPosition(), SoundEvents.SKELETON_HURT, SoundSource.NEUTRAL, 1, (random.nextFloat() - random.nextFloat()) * 0.2f + 1.5f);
+            if (!level().isClientSide) {
                 if (!droppedBiofossil) {
                     spawnAtLocation(fossilItem.isEmpty() ? defaultFossilItem(info()) : fossilItem.copy(), 1);
                     spawnAtLocation(new ItemStack(Items.BONE, Math.min(getAge(), data().adultAgeDays())), 1);
@@ -185,7 +187,7 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
             refreshDimensions();
             refreshTexturePath();
         }
-        if (INFO_TYPE.equals(key) && level.isClientSide) {
+        if (INFO_TYPE.equals(key) && level().isClientSide) {
             List<HitboxData> hitboxesData = HitboxDataLoader.HITBOX_DATA.getHitboxes(FossilMod.location(info().resourceName));
             if (hitboxesData != null) {
                 float maxFrustumWidthRadius = 0;
@@ -211,7 +213,7 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
     }
 
     public void refreshTexturePath() {
-        if (!level.isClientSide) {
+        if (!level().isClientSide) {
             return;
         }
         String name = info().resourceName;
@@ -275,7 +277,7 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
     }
 
     public void setInfoType(PrehistoricEntityInfo info) {
-        entityData.set(INFO_TYPE, info.name());
+        setInfoType(info.name());
     }
 
     /**
@@ -306,17 +308,17 @@ public class PrehistoricSkeleton extends Entity implements IAnimatable, EntitySp
     }
 
     @Override
-    public @NotNull Packet<?> getAddEntityPacket() {
-        return NetworkManager.createAddEntityPacket(this);
+    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity serverEntity) {
+        return NetworkManager.createAddEntityPacket(this, serverEntity);
     }
 
     @Override
-    public void registerControllers(AnimationData data) {
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
 
     }
 
     @Override
-    public AnimationFactory getFactory() {
-        return factory;
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
     }
 }

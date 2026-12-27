@@ -43,11 +43,6 @@ public class Dimorphodon extends PrehistoricFlying {
     }
 
     @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.75f : 0.8f);
-    }
-
-    @Override
     protected int flyingLoopDuration() {
         return 10;
     }
@@ -77,6 +72,6 @@ public class Dimorphodon extends PrehistoricFlying {
 
     @Override
     public void playFlapSound() {
-        level.playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 2.5f, 2.8f + random.nextFloat() * 0.3f, false);
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 2.5f, 2.8f + random.nextFloat() * 0.3f, false);
     }
 }

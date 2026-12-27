@@ -22,7 +22,7 @@ public class DinoLeapAtTargetGoal extends DelayedAttackGoal<PrehistoricLeaping> 
 
     @Override
     public boolean canUse() {
-        if (!mob.isOnGround()) {
+        if (!mob.onGround()) {
             return false;
         }
         return super.canUse();
@@ -47,7 +47,7 @@ public class DinoLeapAtTargetGoal extends DelayedAttackGoal<PrehistoricLeaping> 
     }
 
     protected void checkAndPerformAttack(LivingEntity enemy, boolean inRange) {
-        long currentTime = mob.level.getGameTime();
+        long currentTime = mob.level().getGameTime();
         if (attackType == ATTACK) {
             if (inRange && attackDamageTick > 0 && currentTime >= attackDamageTick) {
                 mob.attackTarget(enemy);
@@ -61,7 +61,7 @@ public class DinoLeapAtTargetGoal extends DelayedAttackGoal<PrehistoricLeaping> 
             if (inRange) {
                 if (mob.getRandom().nextInt(5) > 0) {
                     attack = ATTACK;
-                } else{
+                } else {
                     attack = LEAP;
                 }
             } else if ((lastAttackType != LEAP || currentTime > mob.getLeapSystem().getLastLeapEndTick() + 60) && !enemy.isVehicle() && mob.distanceToSqr(enemy) < LeapSystem.JUMP_DISTANCE) {
@@ -71,7 +71,7 @@ public class DinoLeapAtTargetGoal extends DelayedAttackGoal<PrehistoricLeaping> 
                 attackType = ATTACK;
                 lastAttackType = attackType;
                 ServerAnimationInfo animation = mob.startAttack();
-                attackEndTick = (long) (currentTime + animation.animation.animationLength);
+                attackEndTick = (long) (currentTime + animation.animation.length());
                 attackDamageTick = Math.min(currentTime + animation.actionDelay, attackEndTick);
             } else if (attack == LEAP) {
                 attackType = LEAP;

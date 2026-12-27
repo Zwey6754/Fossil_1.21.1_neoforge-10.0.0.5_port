@@ -1,0 +1,10 @@
+{
+  "type": "fossil:culture_vat",
+  "input": {
+    "item": "fossil:turtle_dna"
+  },
+  "result": {
+    "count": 1,
+    "id": "minecraft:turtle_egg"
+  }
+}

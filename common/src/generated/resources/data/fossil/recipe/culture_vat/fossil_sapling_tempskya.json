@@ -1,0 +1,10 @@
+{
+  "type": "fossil:culture_vat",
+  "input": {
+    "item": "fossil:fossil_sapling_tempskya"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:tempskya_sapling"
+  }
+}

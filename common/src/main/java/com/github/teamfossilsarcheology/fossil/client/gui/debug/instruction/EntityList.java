@@ -2,13 +2,13 @@ package com.github.teamfossilsarcheology.fossil.client.gui.debug.instruction;
 
 import com.github.teamfossilsarcheology.fossil.client.gui.debug.InstructionTab;
 import com.google.common.collect.ImmutableList;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.NotNull;
@@ -19,20 +19,26 @@ import java.util.function.Consumer;
 
 public class EntityList extends ContainerObjectSelectionList<EntityList.EntityEntry> {
     private final Consumer<Entity> consumer;
+    // 1.21 AbstractSelectionList no longer exposes x0/x1 fields; track our own left edge.
+    private final int x0;
 
     public EntityList(int x0, int width, int height, List<LivingEntity> entities, Minecraft minecraft, Consumer<Entity> function) {
-        super(minecraft, 200, height, 60, height, 25);
-        entities.forEach(entity -> addEntry(new EntityEntry(entity)));
-        setRenderBackground(false);
-        setRenderTopAndBottom(false);
+        // 1.21 ctor is (Minecraft, width, height, y, itemHeight)
+        super(minecraft, width, height, 60, 25);
         this.x0 = x0;
-        this.x1 = x0 + width;
+        setX(x0);
+        entities.forEach(entity -> addEntry(new EntityEntry(entity)));
         this.consumer = function;
     }
 
     @Override
-    public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
-        super.render(poseStack, mouseX, mouseY, partialTick);
+    public int getRowLeft() {
+        return x0;
+    }
+
+    @Override
+    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
         if (!isMouseOver(mouseX, mouseY)) {
             InstructionTab.entityListHighlight = null;
         }
@@ -40,7 +46,7 @@ public class EntityList extends ContainerObjectSelectionList<EntityList.EntityEn
 
     @Override
     protected int getScrollbarPosition() {
-        return x0 + width - 6;
+        return x0 + getWidth() - 6;
     }
 
     protected class EntityEntry extends ContainerObjectSelectionList.Entry<EntityEntry> {
@@ -50,7 +56,7 @@ public class EntityList extends ContainerObjectSelectionList<EntityList.EntityEn
         EntityEntry(Entity entity) {
             this.entity = entity;
             String display = String.format(Locale.ROOT, "%s[%d]", entity.getClass().getSimpleName(), entity.getId());
-            changeButton = new Button(0, 0, 200, 20, new TextComponent(display), button -> consumer.accept(entity));
+            changeButton = Button.builder(Component.literal(display), button -> consumer.accept(entity)).bounds(0, 0, 200, 20).build();
         }
 
         @Override
@@ -59,11 +65,11 @@ public class EntityList extends ContainerObjectSelectionList<EntityList.EntityEn
         }
 
         @Override
-        public void render(PoseStack poseStack, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isMouseOver,
+        public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isMouseOver,
                            float partialTick) {
-            changeButton.x = left;
-            changeButton.y = top;
-            changeButton.render(poseStack, mouseX, mouseY, partialTick);
+            changeButton.setX(left);
+            changeButton.setY(top);
+            changeButton.render(guiGraphics, mouseX, mouseY, partialTick);
             if (isMouseOver) {
                 InstructionTab.entityListHighlight = entity;
             }

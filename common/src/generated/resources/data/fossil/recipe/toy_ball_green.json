@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "tag": "fossil:sticky_binders"
+    },
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:green_wool"
+    }
+  },
+  "pattern": [
+    "SWS",
+    "WBW",
+    "SWS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "fossil:toy_ball_green"
+  }
+}

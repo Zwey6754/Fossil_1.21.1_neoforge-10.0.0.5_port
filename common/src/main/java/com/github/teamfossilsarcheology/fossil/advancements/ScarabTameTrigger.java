@@ -1,44 +1,37 @@
 package com.github.teamfossilsarcheology.fossil.advancements;
 
-import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.item.ModItems;
-import com.google.gson.JsonObject;
-import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
-import net.minecraft.advancements.critereon.DeserializationContext;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Optional;
 
 /**
  * Triggers whenever a {@link com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistoric Prehistoric} is tamed with a {@link ModItems#SCARAB_GEM}
  */
 public class ScarabTameTrigger extends SimpleCriterionTrigger<ScarabTameTrigger.TriggerInstance> {
-    private static final ResourceLocation ID = FossilMod.location("scarab_tame");
 
     public void trigger(ServerPlayer player) {
         trigger(player, triggerInstance -> true);
     }
 
     @Override
-    protected @NotNull TriggerInstance createInstance(JsonObject json, EntityPredicate.Composite player, DeserializationContext context) {
-        return new TriggerInstance(ID, player);
+    public @NotNull Codec<TriggerInstance> codec() {
+        return TriggerInstance.CODEC;
     }
 
-    @Override
-    public @NotNull ResourceLocation getId() {
-        return ID;
-    }
+    public record TriggerInstance(Optional<ContextAwarePredicate> player) implements SimpleCriterionTrigger.SimpleInstance {
+        public static final Codec<TriggerInstance> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(TriggerInstance::player)
+        ).apply(instance, TriggerInstance::new));
 
-    public static class TriggerInstance extends AbstractCriterionTriggerInstance {
-
-        public TriggerInstance(ResourceLocation resourceLocation, EntityPredicate.Composite composite) {
-            super(resourceLocation, composite);
-        }
-
-        public static TriggerInstance useScarab() {
-            return new TriggerInstance(ID, EntityPredicate.Composite.ANY);
+        public static TriggerInstance scarabTame() {
+            return new TriggerInstance(Optional.empty());
         }
     }
 }

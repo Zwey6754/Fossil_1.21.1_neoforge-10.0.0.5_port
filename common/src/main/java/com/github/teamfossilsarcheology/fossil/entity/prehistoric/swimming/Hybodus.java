@@ -35,11 +35,6 @@ public class Hybodus extends PrehistoricSwimmingBucketable {
     }
 
     @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.45f;
-    }
-
-    @Override
     protected @Nullable SoundEvent getAmbientSound() {
         return ModSounds.HYBODUS_AMBIENT.get();
     }

@@ -36,7 +36,7 @@ public class CustomFlightMoveControl extends SmoothTurningMoveControl {
             targets[0] = Mth.floor(x);
             targets[1] = Mth.floor(y);
             targets[2] = Mth.floor(z);
-            MessageHandler.DEBUG_CHANNEL.sendToPlayers(((ServerLevel) mob.level).getPlayers(serverPlayer -> true),
+            MessageHandler.DEBUG_CHANNEL.sendToPlayers(((ServerLevel) mob.level()).getPlayers(serverPlayer -> true),
                     new S2CMarkMessage(targets, blocks, false));
         }
     }
@@ -118,13 +118,13 @@ public class CustomFlightMoveControl extends SmoothTurningMoveControl {
                     BlockPos below = mob.blockPosition().below();
                     if (!mob.canLandOn(below) || !mob.canLandOn(mob.blockPosition())) {
                         operation = Operation.WAIT;
-                    } else if (!mob.level.isEmptyBlock(below)) {
-                        mob.onReachAirTarget(new BlockPos(flyingWanted));//TODO: Maybe onReachGroundTarget?
+                    } else if (!mob.level().isEmptyBlock(below)) {
+                        mob.onReachAirTarget(BlockPos.containing(flyingWanted));//TODO: Maybe onReachGroundTarget?
                         mob.setFlying(false);
                         operation = Operation.WAIT;
                     }
                 } else {
-                    mob.onReachAirTarget(new BlockPos(flyingWanted));
+                    mob.onReachAirTarget(BlockPos.containing(flyingWanted));
                     operation = Operation.WAIT;
                 }
             }

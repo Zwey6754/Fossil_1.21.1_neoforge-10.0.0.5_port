@@ -1,0 +1,15 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "fossil:meat_dicranurus"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:dicranurus_dna"
+      },
+      "weight": 100.0
+    }
+  ]
+}

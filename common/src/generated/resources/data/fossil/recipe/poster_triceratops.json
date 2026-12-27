@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "fossil:poster"
+    },
+    {
+      "item": "fossil:triceratops_dna"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "fossil:poster_triceratops"
+  }
+}

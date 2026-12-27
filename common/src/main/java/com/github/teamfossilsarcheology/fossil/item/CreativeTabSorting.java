@@ -7,16 +7,13 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.Comparator;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public final class CreativeTabSorting {
     private static Map<Item, Integer> mobItemOrder;
 
-    public static void sort(CreativeModeTab tab, List<ItemStack> stacks) {
-        if (tab == ModTabs.FA_MOB_ITEM_TAB) {
+    public static void sort(CreativeModeTab tab, Collection<ItemStack> stacks) {
+        if (ModTabs.FA_MOB_ITEM_TAB.isPresent() && tab == ModTabs.FA_MOB_ITEM_TAB.get()) {
             if (mobItemOrder == null) {
                 mobItemOrder = buildMobItemOrder();
             }
@@ -24,8 +21,11 @@ public final class CreativeTabSorting {
         }
     }
 
-    private static void sort(List<ItemStack> stacks, Map<Item, Integer> order) {
-        stacks.sort(Comparator.comparingInt(stack -> order.getOrDefault(stack.getItem(), Integer.MAX_VALUE)));
+    private static void sort(Collection<ItemStack> stacks, Map<Item, Integer> order) {
+        List<ItemStack> sorted = new ArrayList<>(stacks);
+        sorted.sort(Comparator.comparingInt(stack -> order.getOrDefault(stack.getItem(), Integer.MAX_VALUE)));
+        stacks.clear();
+        stacks.addAll(sorted);
     }
 
     private static Map<Item, Integer> buildMobItemOrder() {

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "item": "fossil:scarab_gem"
+  },
+  "base": {
+    "item": "minecraft:diamond_chestplate"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:scarab_chestplate"
+  },
+  "template": {
+    "item": "fossil:scarab_upgrade_smithing_template"
+  }
+}

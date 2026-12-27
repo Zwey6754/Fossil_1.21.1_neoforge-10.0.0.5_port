@@ -4,12 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.FlyNodeEvaluator;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,26 +35,21 @@ public class FlightPathNavigation extends FlyingPathNavigation {
 
     private static class FlightNodeEvaluator extends FlyNodeEvaluator {
         @Override
-        public @NotNull BlockPathTypes getBlockPathTypes(BlockGetter level, int x, int y, int z, int xSize, int ySize, int zSize, boolean canOpenDoors, boolean canEnterDoors, EnumSet<BlockPathTypes> nodeTypeEnum, BlockPathTypes nodeType, BlockPos pos) {
-            float width = Math.max(0, xSize - 2);
+        public Set<PathType> getPathTypeWithinMobBB(PathfindingContext context, int x, int y, int z) {
+            EnumSet<PathType> nodeTypeEnum = EnumSet.noneOf(PathType.class);
+            float width = Math.max(0, entityWidth - 2);
             int widthEachSide = Mth.ceil(width / 2.0f) + 1;
             for (int i = 0; i < widthEachSide; ++i) {
-                for (int j = 0; j < ySize; ++j) {
+                for (int j = 0; j < entityHeight; ++j) {
                     for (int k = 0; k < widthEachSide; ++k) {
-                        BlockPathTypes blockPathType = this.getBlockPathType(level, x + i, y + j, z + k);
-                        blockPathType = this.evaluateBlockPathType(level, canOpenDoors, canEnterDoors, pos, blockPathType);
-                        nodeTypeEnum.add(blockPathType);
-                        if (i == 0 && j == 0 && k == 0) {
-                            nodeType = blockPathType;
-                        } else if (i != 0 || k != 0) {
-                            blockPathType = this.getBlockPathType(level, x - i, y + j, z - k);
-                            blockPathType = this.evaluateBlockPathType(level, canOpenDoors, canEnterDoors, pos, blockPathType);
-                            nodeTypeEnum.add(blockPathType);
+                        nodeTypeEnum.add(this.getPathType(context, x + i, y + j, z + k));
+                        if (i != 0 || k != 0) {
+                            nodeTypeEnum.add(this.getPathType(context, x - i, y + j, z - k));
                         }
                     }
                 }
             }
-            return nodeType;
+            return nodeTypeEnum;
         }
     }
 }

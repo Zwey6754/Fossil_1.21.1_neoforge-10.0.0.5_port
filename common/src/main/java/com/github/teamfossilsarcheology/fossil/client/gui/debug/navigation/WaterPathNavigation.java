@@ -7,7 +7,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -76,7 +76,7 @@ public class WaterPathNavigation extends PlayerPathNavigation {
         setSweepWantedPosition(vec3.x, getGroundY(vec3), vec3.z);
         if (isDone()) {
             if (pathToPosition != null) {
-                if (pathToPosition.closerToCenterThan(player.position(), PathingRenderer.getBbWidth()) || player.getY() > (double) pathToPosition.getY() && new BlockPos(pathToPosition.getX(), player.getY(), pathToPosition.getZ()).closerToCenterThan(player.position(), PathingRenderer.getBbWidth())) {
+                if (pathToPosition.closerToCenterThan(player.position(), PathingRenderer.getBbWidth()) || player.getY() > (double) pathToPosition.getY() && BlockPos.containing(pathToPosition.getX(), player.getY(), pathToPosition.getZ()).closerToCenterThan(player.position(), PathingRenderer.getBbWidth())) {
                     pathToPosition = null;
                 } else {
                     setNextWantedPosition(pathToPosition.getX(), pathToPosition.getY(), pathToPosition.getZ());
@@ -197,16 +197,13 @@ public class WaterPathNavigation extends PlayerPathNavigation {
     private boolean isCollisionAtColumn(int x, int minY, int z, int maxY, int stepY, BlockPos.MutableBlockPos pos) {
         for (int y = minY; y != maxY; y += stepY) {
             BlockState block = level.getBlockState(pos.set(x, y, z));
-            if (!block.isPathfindable(level, pos, PathComputationType.WATER)) {
+            if (!block.isPathfindable(PathComputationType.WATER)) {
                 return true;
             }
         }
-        BlockPathTypes in = nodeEvaluator.getBlockPathType(level, x, minY, z);
+        PathType in = nodeEvaluator.getBlockPathType(level, x, minY, z);
         float malus = PathingDebug.getPathfindingMalus(in);
-        if (malus < 0.0F || malus >= 8.0F) {
-            return true;
-        }
-        return false;
+        return malus < 0.0F || malus >= 8.0F;
     }
 
     static float chooseLengthForAxis(Direction.Axis axis, Vec3 vec) {

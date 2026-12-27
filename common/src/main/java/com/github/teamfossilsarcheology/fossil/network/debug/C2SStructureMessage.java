@@ -5,9 +5,10 @@ import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistor
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricEntityInfo;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricFlying;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricSwimming;
+import com.github.teamfossilsarcheology.fossil.util.Version;
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
 import com.mojang.datafixers.util.Pair;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -42,7 +43,7 @@ public class C2SStructureMessage {
             if (!MessageHandler.canUseDebug(contextSupplier.get().getPlayer())) {
                 return;
             }
-            if (contextSupplier.get().getPlayer().level instanceof ServerLevel serverLevel) {
+            if (contextSupplier.get().getPlayer().level() instanceof ServerLevel serverLevel) {
                 spawnTestStructure3(serverLevel, contextSupplier.get().getPlayer());
             }
         });
@@ -101,9 +102,9 @@ public class C2SStructureMessage {
             Prehistoric prehistoric = pair.getFirst();
             double xOffset = i * 5d + 3;
             List<Instruction> instructions = List.of(
-                    new Instruction.TeleportTo(new BlockPos(xOffset, 120, 0), 0),
-                    new Instruction.WalkTo(new BlockPos(xOffset, 120, 45)));
-            prehistoric.finalizeSpawn(level, level.getCurrentDifficultyAt(prehistoric.blockPosition()), MobSpawnType.SPAWN_EGG, null, null);
+                    new Instruction.TeleportTo(BlockPos.containing(xOffset, 120, 0), 0),
+                    new Instruction.WalkTo(BlockPos.containing(xOffset, 120, 45)));
+            prehistoric.finalizeSpawn(level, level.getCurrentDifficultyAt(prehistoric.blockPosition()), MobSpawnType.SPAWN_EGG, null);
             prehistoric.moveTo(xOffset, 120, pair.getSecond(), 0, 0);
             if (prehistoric instanceof PrehistoricSwimming swimming && !swimming.isAmphibious()) {
                 swimming.setNoAi(true);
@@ -127,23 +128,19 @@ public class C2SStructureMessage {
             level.addFreshEntity(egg);
             //Child
             Prehistoric child = (Prehistoric) prehistoric.info().entityType().create(level);
-            child.finalizeSpawn(level, level.getCurrentDifficultyAt(child.blockPosition()), MobSpawnType.SPAWN_EGG, new Prehistoric.PrehistoricGroupData(0), null);
+            child.finalizeSpawn(level, level.getCurrentDifficultyAt(child.blockPosition()), MobSpawnType.SPAWN_EGG, new Prehistoric.PrehistoricGroupData(0));
             child.moveTo(xOffset, 120, pair.getSecond() + 2, 0, 0);
             child.setNoAi(true);
             level.addFreshEntity(child);*/
             /*
             PrehistoricLeaping velociraptor = ModEntities.DEINONYCHUS.get().create(level);
             velociraptor.moveTo(xOffset, 120, 0, 0, 0);
-            velociraptor.finalizeSpawn(level, level.getCurrentDifficultyAt(velociraptor.blockPosition()), MobSpawnType.SPAWN_EGG, null, null);
+            velociraptor.finalizeSpawn(level, level.getCurrentDifficultyAt(velociraptor.blockPosition()), MobSpawnType.SPAWN_EGG, null);
             velociraptor.startAttackRiding(prehistoric);
             velociraptor.startRiding(prehistoric, true);
             level.addFreshEntity(velociraptor);
             */
         }
-    }
-
-    public static void register(NetworkChannel channel) {
-        channel.register(C2SStructureMessage.class, C2SStructureMessage::write, C2SStructureMessage::new, C2SStructureMessage::apply);
     }
 
     private static void spawnTestStructure(ServerLevel level, Player player) {
@@ -171,7 +168,7 @@ public class C2SStructureMessage {
             Prehistoric prehistoric = toAdd.get(i);
             double xOffset = (i % 20) * 5d + 3;
             List<Instruction> instructions = List.of(new Instruction.Sleep(999999));
-            prehistoric.finalizeSpawn(level, level.getCurrentDifficultyAt(prehistoric.blockPosition()), MobSpawnType.SPAWN_EGG, null, null);
+            prehistoric.finalizeSpawn(level, level.getCurrentDifficultyAt(prehistoric.blockPosition()), MobSpawnType.SPAWN_EGG, null);
             prehistoric.moveTo(xOffset, 120, i/20f * 10 + 3, 0, 0);
             prehistoric.disableCustomAI((byte) 1, false);
             prehistoric.disableCustomAI((byte) 2, true);
@@ -199,9 +196,9 @@ public class C2SStructureMessage {
             Prehistoric prehistoric = toAdd.get(i);
             double xOffset = i * 5d + 3;
             List<Instruction> instructions = List.of(
-                    new Instruction.TeleportTo(new BlockPos(xOffset, 120, 0), 0),
-                    new Instruction.WalkTo(new BlockPos(xOffset, 120, 45)));
-            prehistoric.finalizeSpawn(level, level.getCurrentDifficultyAt(prehistoric.blockPosition()), MobSpawnType.SPAWN_EGG, null, null);
+                    new Instruction.TeleportTo(BlockPos.containing(xOffset, 120, 0), 0),
+                    new Instruction.WalkTo(BlockPos.containing(xOffset, 120, 45)));
+            prehistoric.finalizeSpawn(level, level.getCurrentDifficultyAt(prehistoric.blockPosition()), MobSpawnType.SPAWN_EGG, null);
             prehistoric.moveTo(xOffset, 120, 0, 0, 0);
             if (prehistoric instanceof PrehistoricSwimming swimming && !swimming.isAmphibious()) {
                 swimming.setNoAi(true);
@@ -217,11 +214,15 @@ public class C2SStructureMessage {
             /*
             PrehistoricLeaping velociraptor = ModEntities.DEINONYCHUS.get().create(level);
             velociraptor.moveTo(xOffset, 120, 0, 0, 0);
-            velociraptor.finalizeSpawn(level, level.getCurrentDifficultyAt(velociraptor.blockPosition()), MobSpawnType.SPAWN_EGG, null, null);
+            velociraptor.finalizeSpawn(level, level.getCurrentDifficultyAt(velociraptor.blockPosition()), MobSpawnType.SPAWN_EGG, null);
             velociraptor.startAttackRiding(prehistoric);
             velociraptor.startRiding(prehistoric, true);
             level.addFreshEntity(velociraptor);
             */
         }
+    }
+
+    public static void register(FossilNetworkChannel channel) {
+        channel.register(C2SStructureMessage.class, C2SStructureMessage::write, C2SStructureMessage::new, C2SStructureMessage::apply);
     }
 }

@@ -41,7 +41,7 @@ public class GlideTravel {
         } else if (rider instanceof Player) {
             dino.setDeltaMovement(Vec3.ZERO);
         }
-        dino.calculateEntityAnimation(dino, true);
+        dino.calculateEntityAnimation(true);
     }
 
     private static void rotateVehicle(PrehistoricFlying dino, float targetXRot, float targetYRot, float maxTurn) {

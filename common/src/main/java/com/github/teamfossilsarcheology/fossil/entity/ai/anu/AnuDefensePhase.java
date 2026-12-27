@@ -11,11 +11,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
@@ -32,12 +32,11 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
-import java.util.Random;
 
 public class AnuDefensePhase extends AbstractAnuPhaseInstance {
-    private static final Component ANU_COMBAT_BRUTES = new TranslatableComponent("entity.fossil.anu.brutes");
-    private static final Component ANU_COMBAT_ARCHERS = new TranslatableComponent("entity.fossil.anu.archers");
-    private static final Component ANU_COMBAT_BLAZES = new TranslatableComponent("entity.fossil.anu.blazes");
+    private static final Component ANU_COMBAT_BRUTES = Component.translatable("entity.fossil.anu.brutes");
+    private static final Component ANU_COMBAT_ARCHERS = Component.translatable("entity.fossil.anu.archers");
+    private static final Component ANU_COMBAT_BLAZES = Component.translatable("entity.fossil.anu.blazes");
 
     public AnuDefensePhase(AnuBoss anuBoss) {
         super(anuBoss);
@@ -47,7 +46,7 @@ public class AnuDefensePhase extends AbstractAnuPhaseInstance {
     public void doClientTick() {
         if (anu.deathTime <= 0) {
             for (int i = 0; i < 2; ++i) {
-                anu.level.addParticle(ParticleTypes.DRIPPING_LAVA, anu.getRandomX(0.5), anu.getRandomY(), anu.getRandomZ(0.5), 0, 0, 0);
+                anu.level().addParticle(ParticleTypes.DRIPPING_LAVA, anu.getRandomX(0.5), anu.getRandomY(), anu.getRandomZ(0.5), 0, 0, 0);
             }
         }
     }
@@ -57,7 +56,7 @@ public class AnuDefensePhase extends AbstractAnuPhaseInstance {
         if (anu.tickCount % 20 == 0) {
             anu.heal(2);
         }
-        Player player = anu.level.getNearestPlayer(anu.getX(), anu.getY(), anu.getZ(), AnuBoss.ARENA_RADIUS * 2,
+        Player player = anu.level().getNearestPlayer(anu.getX(), anu.getY(), anu.getZ(), AnuBoss.ARENA_RADIUS * 2,
                 player1 -> arenaBounds.contains(player1.getX(), player1.getY(), player1.getZ()));
         if (player != null) {
             moveAwayFromPlayer(player);
@@ -74,7 +73,7 @@ public class AnuDefensePhase extends AbstractAnuPhaseInstance {
                     float r = (float) (AnuBoss.ARENA_RADIUS * Math.sqrt(anu.getRandom().nextFloat()));
                     float t = anu.getRandom().nextFloat() * 2 * Mth.PI;
                     away = new Vec3(anu.getSpawnPos().x + r * Mth.cos(t), anu.getY(), anu.getSpawnPos().z + r * Mth.sin(t));
-                    if (anu.level.isEmptyBlock(new BlockPos(away)) && away.subtract(player.position()).horizontalDistance() > 5) {
+                    if (anu.level().isEmptyBlock(BlockPos.containing(away)) && away.subtract(player.position()).horizontalDistance() > 5) {
                         break;
                     }
                 }
@@ -89,8 +88,8 @@ public class AnuDefensePhase extends AbstractAnuPhaseInstance {
     }
 
     private void spawnStructures() {
-        Level level = anu.level;
-        Random random = anu.getRandom();
+        Level level = anu.level();
+        RandomSource random = anu.getRandom();
         List<Player> players = level.getNearbyPlayers(TargetingConditions.DEFAULT, anu, arenaBounds);
         boolean summonSpikes = random.nextInt(250) == 0;
         boolean summonDefenses = random.nextInt(600) == 0 && anu.getSpawnPos().distanceTo(anu.position()) > 5;
@@ -107,17 +106,17 @@ public class AnuDefensePhase extends AbstractAnuPhaseInstance {
                 }
                 for (int i = 0; i < 4; ++i) {
                     blockPos.move(random.nextInt(8) - random.nextInt(8), random.nextInt(4) - random.nextInt(4), random.nextInt(8) - random.nextInt(8));
-                    if (level.isEmptyBlock(blockPos) && ModBlocks.OBSIDIAN_SPIKES.get().canSurvive(level.getBlockState(blockPos.below()), level, blockPos)) {
+                    if (level.isEmptyBlock(blockPos) && ModBlocks.OBSIDIAN_SPIKES.get().defaultBlockState().canSurvive(level, blockPos)) {
                         level.setBlock(blockPos, ModBlocks.OBSIDIAN_SPIKES.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                     }
                 }
             } else if (summonDefenses) {
                 anu.playSound(SoundEvents.STONE_HIT, 1, 1);
                 Vec3 pos = anu.position();
-                AnuDefenseHut.generateDefenseHutP2(level, new BlockPos(pos));
-                AnuDefenseHut.generateDefenseHutP2(level, new BlockPos(pos.add(0, 1, 0)));
-                AnuDefenseHut.generateDefenseHutP2(level, new BlockPos(pos.add(0, 2, 0)));
-                AnuDefenseHut.generateDefenseHutP1(level, new BlockPos(pos.add(0, 4, 0)));
+                AnuDefenseHut.generateDefenseHutP2(level, BlockPos.containing(pos));
+                AnuDefenseHut.generateDefenseHutP2(level, BlockPos.containing(pos.add(0, 1, 0)));
+                AnuDefenseHut.generateDefenseHutP2(level, BlockPos.containing(pos.add(0, 2, 0)));
+                AnuDefenseHut.generateDefenseHutP1(level, BlockPos.containing(pos.add(0, 4, 0)));
             }
         }
         if (summonPiglin) {

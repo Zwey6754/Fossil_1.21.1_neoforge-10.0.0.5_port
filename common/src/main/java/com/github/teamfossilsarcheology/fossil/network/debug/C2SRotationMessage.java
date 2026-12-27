@@ -1,7 +1,8 @@
 package com.github.teamfossilsarcheology.fossil.network.debug;
 
+import com.github.teamfossilsarcheology.fossil.util.Version;
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
@@ -37,7 +38,7 @@ public class C2SRotationMessage {
             if (!MessageHandler.canUseDebug(contextSupplier.get().getPlayer())) {
                 return;
             }
-            Entity entity = contextSupplier.get().getPlayer().level.getEntity(entityId);
+            Entity entity = contextSupplier.get().getPlayer().level().getEntity(entityId);
             switch (flag) {
                 case 0 -> {
                     if (entity instanceof LivingEntity) {
@@ -59,7 +60,7 @@ public class C2SRotationMessage {
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(C2SRotationMessage.class, C2SRotationMessage::write, C2SRotationMessage::new, C2SRotationMessage::apply);
     }
 }

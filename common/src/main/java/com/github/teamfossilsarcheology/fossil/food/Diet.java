@@ -7,7 +7,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.util.GsonHelper;
 
 import java.lang.reflect.Type;
@@ -29,8 +28,8 @@ public enum Diet implements DinopediaInfo {
     /** Eats meat and fish */
     PISCI_CARNIVORE(MEAT, FISH),
     PASSIVE;
-    private final Component name = new TranslatableComponent("pedia.fossil.diet." + name().toLowerCase(Locale.ROOT));
-    private final Component description = new TranslatableComponent("pedia.fossil.diet." + name().toLowerCase(Locale.ROOT) + ".desc");
+    private final Component name = Component.translatable("pedia.fossil.diet." + name().toLowerCase(Locale.ROOT));
+    private final Component description = Component.translatable("pedia.fossil.diet." + name().toLowerCase(Locale.ROOT) + ".desc");
     private final Set<FoodType> flag;
 
     Diet(FoodType... types) {

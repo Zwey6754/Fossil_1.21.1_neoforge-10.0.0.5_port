@@ -1,0 +1,19 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "minecraft:glow_berries"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:bat_dna"
+      },
+      "weight": 2.5
+    },
+    {
+      "item": {},
+      "weight": 97.5
+    }
+  ]
+}

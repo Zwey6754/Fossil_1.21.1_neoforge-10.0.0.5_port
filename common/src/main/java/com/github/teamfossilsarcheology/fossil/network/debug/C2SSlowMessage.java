@@ -1,7 +1,8 @@
 package com.github.teamfossilsarcheology.fossil.network.debug;
 
+import com.github.teamfossilsarcheology.fossil.FossilMod;
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -31,17 +32,17 @@ public class C2SSlowMessage {
             if (!MessageHandler.canUseDebug(player)) {
                 return;
             }
-            if (!player.level.isClientSide) {
+            if (!player.level().isClientSide) {
                 var instance = player.getAttribute(Attributes.MOVEMENT_SPEED);
                 instance.removeModifiers();
 
-                AttributeModifier attributeModifier = new AttributeModifier("DebugslowDown", -(1-modifier), AttributeModifier.Operation.MULTIPLY_TOTAL);
+                AttributeModifier attributeModifier = new AttributeModifier(FossilMod.location("debug_slow_down"), -(1-modifier), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
                 instance.addPermanentModifier(attributeModifier);
             }
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(C2SSlowMessage.class, C2SSlowMessage::write, C2SSlowMessage::new, C2SSlowMessage::apply);
     }
 }

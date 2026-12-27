@@ -62,7 +62,7 @@ public class HuntingTargetGoal extends TargetGoal {
             return false;
         }
         if (dino.isHungry() && !dino.isBaby()) {
-            long time = mob.level.getGameTime();
+            long time = mob.level().getGameTime();
             ignoredTargets.int2LongEntrySet().removeIf(entry -> entry.getLongValue() < time);
             target = findHuntingTarget();
             if (target != null && !canPathTo(target)) {
@@ -81,7 +81,7 @@ public class HuntingTargetGoal extends TargetGoal {
     }
 
     private void ignoreTarget(LivingEntity target) {
-        ignoredTargets.put(target.getId(), mob.level.getGameTime() + IGNORE_MOB_TICKS);
+        ignoredTargets.put(target.getId(), mob.level().getGameTime() + IGNORE_MOB_TICKS);
     }
 
     private boolean canTargetHumanoid(LivingEntity entity) {
@@ -140,8 +140,8 @@ public class HuntingTargetGoal extends TargetGoal {
             canTarget = false;
         }
         if (target.isInWater() && dino.aiMovingType() != PrehistoricEntityInfoAI.Moving.AQUATIC && dino.aiMovingType() != PrehistoricEntityInfoAI.Moving.SEMI_AQUATIC) {
-            BlockPos pos = new BlockPos(target.getX(), target.getBoundingBox().maxY, target.getZ());
-            if (!dino.level.getFluidState(pos).isEmpty() && !dino.level.getFluidState(pos.above()).isEmpty()) {
+            BlockPos pos = BlockPos.containing(target.getX(), target.getBoundingBox().maxY, target.getZ());
+            if (!dino.level().getFluidState(pos).isEmpty() && !dino.level().getFluidState(pos.above()).isEmpty()) {
                 //TODO: The idea is that mobs that can only float dont try to attack underwater mobs but needs improvement
                 canTarget = false;
             }
@@ -159,7 +159,7 @@ public class HuntingTargetGoal extends TargetGoal {
      * {@code getClass() != getClass() && target.size < acceptedSize}
      */
     private LivingEntity findHuntingTarget() {
-        return mob.level.getNearestEntity(LivingEntity.class, huntTargetConditions.range(getFollowDistance()), mob, mob.getX(), mob.getEyeY(), mob.getZ(),
+        return mob.level().getNearestEntity(LivingEntity.class, huntTargetConditions.range(getFollowDistance()), mob, mob.getX(), mob.getEyeY(), mob.getZ(),
                 getTargetSearchArea(getFollowDistance()));
     }
 

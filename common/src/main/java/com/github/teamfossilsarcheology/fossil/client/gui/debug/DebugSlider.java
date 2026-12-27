@@ -2,7 +2,6 @@ package com.github.teamfossilsarcheology.fossil.client.gui.debug;
 
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
@@ -11,16 +10,16 @@ import java.text.DecimalFormat;
 public class DebugSlider extends AbstractSliderButton {
 
     private final DecimalFormat format;
-    protected Component prefix;
-    protected Component suffix;
+    private final Component prefix;
+    private final Component suffix;
+    protected final double stepSize;
+    protected final boolean drawString;
     protected double minValue;
     protected double maxValue;
-    protected double stepSize;
-    protected boolean drawString;
 
     DebugSlider(int x, int y, int width, int height, Component prefix, Component suffix, double minValue, double maxValue, double currentValue,
                 double stepSize, int precision, boolean drawString) {
-        super(x, y, width, height, new TextComponent(""), 0D);
+        super(x, y, width, height, Component.literal(""), 0D);
         this.prefix = prefix;
         this.suffix = suffix;
         this.minValue = minValue;
@@ -101,7 +100,7 @@ public class DebugSlider extends AbstractSliderButton {
     }
 
     private void setValueFromMouse(double mouseX) {
-        this.setSliderValue((mouseX - (this.x + 4)) / (this.width - 8), false);
+        this.setSliderValue((mouseX - (this.getX() + 4)) / (this.width - 8), false);
     }
 
     public void setSliderValue(double value, boolean force) {
@@ -135,9 +134,9 @@ public class DebugSlider extends AbstractSliderButton {
     @Override
     protected void updateMessage() {
         if (this.drawString) {
-            this.setMessage(new TextComponent("").append(prefix).append(this.getValueString()).append(suffix));
+            this.setMessage(Component.literal("").append(prefix).append(this.getValueString()).append(suffix));
         } else {
-            this.setMessage(new TextComponent(""));
+            this.setMessage(Component.literal(""));
         }
     }
 

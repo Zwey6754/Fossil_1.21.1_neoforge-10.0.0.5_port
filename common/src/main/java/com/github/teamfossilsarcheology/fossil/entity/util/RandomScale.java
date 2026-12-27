@@ -1,6 +1,6 @@
 package com.github.teamfossilsarcheology.fossil.entity.util;
 
-import java.util.Random;
+import net.minecraft.util.RandomSource;
 
 /**
  * The random value from this class has a high chance to be centered around 1 and then linearly drops off towards the edges
@@ -73,7 +73,7 @@ public class RandomScale {
         pMidLeft = mLeft / (mLeft + mRight);
     }
 
-    public double generateRandomScale(Random random) {
+    public double generateRandomScale(RandomSource random) {
         Bucket bucket = chooseBucket(random, LEFT_PROB, MID_PROB);
 
         return switch (bucket) {
@@ -126,14 +126,14 @@ public class RandomScale {
      * This is the inverse cdf of a linear density or smth like that. I don't quite understand it myself, and it might be possible to simplify this.
      * Returns a sample point from 0 to 1 based on the given densities on each end
      */
-    private static double sampleTailPosition(Random random, double densityLeft, double densityRight) {
+    private static double sampleTailPosition(RandomSource random, double densityLeft, double densityRight) {
         double x = random.nextDouble();
         double d = densityRight - densityLeft;
         double mean = (densityLeft + densityRight) / 2;
         return (-densityLeft + Math.sqrt(densityLeft * densityLeft + 2 * d * x * mean)) / d;
     }
 
-    private static Bucket chooseBucket(Random random, double leftSize, double midSize) {
+    private static Bucket chooseBucket(RandomSource random, double leftSize, double midSize) {
         double bucket = random.nextDouble();
         if (bucket < leftSize) {
             return Bucket.LEFT;

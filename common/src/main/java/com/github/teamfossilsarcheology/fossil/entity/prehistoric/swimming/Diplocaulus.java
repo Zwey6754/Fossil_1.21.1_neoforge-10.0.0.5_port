@@ -33,11 +33,6 @@ public class Diplocaulus extends PrehistoricSwimmingBucketable {
         return PrehistoricEntityInfo.DIPLOCAULUS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.3f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

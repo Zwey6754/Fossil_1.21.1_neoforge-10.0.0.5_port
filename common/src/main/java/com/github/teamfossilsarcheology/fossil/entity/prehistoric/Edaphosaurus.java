@@ -35,11 +35,6 @@ public class Edaphosaurus extends Prehistoric {
         return PrehistoricEntityInfo.EDAPHOSAURUS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.55f : 0.7f);
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

@@ -4,7 +4,6 @@ import com.github.teamfossilsarcheology.fossil.recipe.MachineFuel;
 import com.github.teamfossilsarcheology.fossil.recipe.ModRecipes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
@@ -15,7 +14,7 @@ public class RecipeCompatUtil {
     private static final DecimalFormat SECONDS = new DecimalFormat("#.##");
 
     public static Component recipeDuration(int ticks) {
-        return new TranslatableComponent("rei.fossil.recipe_duration", SECONDS.format(ticks / 20d));
+        return Component.translatable("rei.fossil.recipe_duration", SECONDS.format(ticks / 20d));
     }
 
     @Nullable
@@ -24,6 +23,6 @@ public class RecipeCompatUtil {
         if (ticks <= 0) {
             return null;
         }
-        return new TranslatableComponent("rei.fossil.fuel_duration", SECONDS.format(ticks / 20d));
+        return Component.translatable("rei.fossil.fuel_duration", SECONDS.format(ticks / 20d));
     }
 }

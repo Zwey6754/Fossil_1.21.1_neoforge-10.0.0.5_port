@@ -29,7 +29,7 @@ public class FossilItem extends Item {
     private final @Nullable TimePeriod timePeriod;
 
     public FossilItem(@Nullable TimePeriod timePeriod) {
-        super(new Properties().tab(ModTabs.FA_OTHER_ITEM_TAB));
+        super(new Properties().arch$tab(ModTabs.FA_OTHER_ITEM_TAB));
         this.timePeriod = timePeriod;
     }
 
@@ -52,7 +52,7 @@ public class FossilItem extends Item {
                 return InteractionResult.PASS;
             }
             Player player = context.getPlayer();
-            PrehistoricSkeleton fossil = ModEntities.SKELETON.get().create(serverLevel, null, null, player, blockPos, MobSpawnType.SPAWN_EGG, true, false);
+            PrehistoricSkeleton fossil = ModEntities.SKELETON.get().create(serverLevel, null, blockPos, MobSpawnType.SPAWN_EGG, true, false);
             if (fossil == null) {
                 return InteractionResult.PASS;
             }
@@ -60,7 +60,7 @@ public class FossilItem extends Item {
             fossil.moveTo(fossil.getX(), fossil.getY(), fossil.getZ(), yRot, 0);
             fossil.setInfoType(info);
             fossil.setFossilItem(context.getItemInHand());
-            serverLevel.addFreshEntity(fossil);
+            serverLevel.addFreshEntityWithPassengers(fossil);
             level.playSound(null, fossil.getX(), fossil.getY(), fossil.getZ(), SoundEvents.SKELETON_AMBIENT, SoundSource.BLOCKS, 0.75f, 0.8f);
             fossil.gameEvent(GameEvent.ENTITY_PLACE, player);
             context.getItemInHand().shrink(1);

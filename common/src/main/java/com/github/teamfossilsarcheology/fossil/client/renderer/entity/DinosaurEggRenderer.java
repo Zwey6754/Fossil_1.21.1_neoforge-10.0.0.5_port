@@ -70,7 +70,7 @@ public class DinosaurEggRenderer extends LivingEntityRenderer<DinosaurEgg, Dinos
         return TEXTURES.computeIfAbsent(entity.getPrehistoricEntityInfo().resourceName,
                 name -> {
                     ResourceLocation rl = FossilMod.location("textures/entity/egg/egg_" + name + ".png");
-                    if (Minecraft.getInstance().getResourceManager().hasResource(rl)) {
+                    if (Minecraft.getInstance().getResourceManager().getResource(rl).isPresent()) {
                         return rl;
                     }
                     return FossilMod.location("textures/entity/egg/fallback.png");

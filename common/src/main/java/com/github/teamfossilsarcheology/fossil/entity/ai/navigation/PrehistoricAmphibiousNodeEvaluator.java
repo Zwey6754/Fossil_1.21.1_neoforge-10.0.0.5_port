@@ -7,8 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.Target;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -28,8 +29,8 @@ public class PrehistoricAmphibiousNodeEvaluator extends CenteredNodeEvaluator {
     }
 
     @Override
-    public @NotNull Target getGoal(double x, double y, double z) {
-        return super.getGoal(x, y + 0.5, z);
+    public @NotNull Target getTarget(double x, double y, double z) {
+        return new Target(super.getNode(Mth.floor(x), Mth.floor(y + 0.5), Mth.floor(z)));
     }
 
     @Override
@@ -40,12 +41,12 @@ public class PrehistoricAmphibiousNodeEvaluator extends CenteredNodeEvaluator {
         }
         float f;
         Node node = null;
-        BlockPathTypes blockPathTypes = getCachedBlockType(mob, x, y, z);
-        if ((blockPathTypes == BlockPathTypes.WATER || blockPathTypes == BlockPathTypes.WATER_BORDER) && (f = PathingDebug.getPathfindingMalus(blockPathTypes)) >= 0.0f) {
+        PathType blockPathTypes = getCachedPathType(x, y, z);
+        if ((blockPathTypes == PathType.WATER || blockPathTypes == PathType.WATER_BORDER) && (f = PathingDebug.getPathfindingMalus(blockPathTypes)) >= 0.0f) {
             node = super.getNode(x, y, z);
             node.type = blockPathTypes;
             node.costMalus = Math.max(node.costMalus, f);
-            if (level.getFluidState(new BlockPos(x, y, z)).isEmpty()) {
+            if (currentContext.level().getFluidState(new BlockPos(x, y, z)).isEmpty()) {
                 node.costMalus += 8.0f;
             }
         }
@@ -57,10 +58,11 @@ public class PrehistoricAmphibiousNodeEvaluator extends CenteredNodeEvaluator {
         int x = node.x;
         int y = node.y;
         int z = node.z;
-        BlockPathTypes type = getCachedBlockType(mob, x, y, z);
-        if (type == BlockPathTypes.WATER || type == BlockPathTypes.WATER_BORDER) {
+        PathType type = getCachedPathType(x, y, z);
+        int i;
+        if (type == PathType.WATER || type == PathType.WATER_BORDER) {
             //SwimNodeEvaluator code
-            int i = 0;
+            i = 0;
             EnumMap<Direction, Node> map = Maps.newEnumMap(Direction.class);
             for (Direction direction : Direction.values()) {
                 Node faceNode = getNode(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ());
@@ -74,23 +76,22 @@ public class PrehistoricAmphibiousNodeEvaluator extends CenteredNodeEvaluator {
                 if (!isDiagonalNodeValid(diagonalNode, map.get(direction), map.get(direction2))) continue;
                 nodes[i++] = diagonalNode;
             }
-            return i;
         } else {
             //AmphibiousNodeEvaluator code
-            int i = super.getNeighbors(nodes, node);
-            BlockPathTypes typeAbove = getCachedBlockType(mob, x, y + 1, z);
-            int j = mob.getPathfindingMalus(type) > 0 && typeAbove != BlockPathTypes.STICKY_HONEY ? Mth.floor(Math.max(1, mob.maxUpStep)) : 0;
+            i = super.getNeighbors(nodes, node);
+            PathType typeAbove = getCachedPathType(x, y + 1, z);
+            int j = mob.getPathfindingMalus(type) > 0 && typeAbove != PathType.STICKY_HONEY ? Mth.floor(Math.max(1, mob.maxUpStep())) : 0;
             double floorLevel = getFloorLevel(new BlockPos(x, y, z));
             Node nodeAbove = findAcceptedNode(x, y + 1, z, Math.max(0, j - 1), floorLevel, Direction.UP, type);
             Node nodeBelow = findAcceptedNode(x, y - 1, z, j, floorLevel, Direction.DOWN, type);
             if (isNeighborValid(nodeAbove, node)) {
                 nodes[i++] = nodeAbove;
             }
-            if (isNeighborValid(nodeBelow, node) && type != BlockPathTypes.TRAPDOOR) {
+            if (isNeighborValid(nodeBelow, node) && type != PathType.TRAPDOOR) {
                 nodes[i++] = nodeBelow;
             }
-            return i;
         }
+        return i;
     }
 
     protected boolean isNodeValid(@Nullable Node node) {
@@ -106,7 +107,7 @@ public class PrehistoricAmphibiousNodeEvaluator extends CenteredNodeEvaluator {
      * Checks the whole area the mob would occupy at this node instead of a single block. Otherwise, large mobs get stuck
      */
     private boolean isPassable(Node node) {
-        return getCachedBlockType(mob, node.x, node.y, node.z) != BlockPathTypes.BLOCKED;
+        return getCachedPathType(node.x, node.y, node.z) != PathType.BLOCKED;
     }
 
     protected boolean isVerticalDiagonalNodeValid(@Nullable Node diagonal, @Nullable Node node1, @Nullable Node node2) {
@@ -122,20 +123,21 @@ public class PrehistoricAmphibiousNodeEvaluator extends CenteredNodeEvaluator {
     }
 
     @Override
-    public @NotNull BlockPathTypes getBlockPathType(BlockGetter level, int x, int y, int z) {
+    public @NotNull PathType getPathType(PathfindingContext context, int x, int y, int z) {
+        BlockGetter level = context.level();
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-        BlockPathTypes type = getBlockPathTypeRaw(level, mutableBlockPos.set(x, y, z));
-        if (type == BlockPathTypes.WATER) {
+        PathType type = getPathTypeFromState(level, mutableBlockPos.set(x, y, z));
+        if (type == PathType.WATER) {
             for (Direction direction : Direction.Plane.HORIZONTAL) {
-                BlockPathTypes neighbourType = getBlockPathTypeRaw(level, mutableBlockPos.set(x, y, z).move(direction));
-                if (neighbourType != BlockPathTypes.BLOCKED) continue;
-                return BlockPathTypes.WATER_BORDER;
+                PathType neighbourType = getPathTypeFromState(level, mutableBlockPos.set(x, y, z).move(direction));
+                if (neighbourType != PathType.BLOCKED) continue;
+                return PathType.WATER_BORDER;
             }
-            return BlockPathTypes.WATER;
+            return PathType.WATER;
         }
         if (!isAmphibious()) {
-            return BlockPathTypes.BLOCKED;
+            return PathType.BLOCKED;
         }
-        return getBlockPathTypeStatic(level, mutableBlockPos);
+        return getPathTypeStatic(context, mutableBlockPos);
     }
 }

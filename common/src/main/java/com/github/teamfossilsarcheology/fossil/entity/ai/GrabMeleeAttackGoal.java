@@ -4,7 +4,6 @@ import com.github.teamfossilsarcheology.fossil.entity.animation.ServerAnimationI
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.OrderType;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricSwimming;
 import com.github.teamfossilsarcheology.fossil.entity.util.Util;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,7 +32,7 @@ public class GrabMeleeAttackGoal extends DelayedAttackGoal<PrehistoricSwimming> 
             return false;
         }
         if (attackType == GRAB && (!mob.isDoingGrabAttack() || !mob.hasPassenger(attackTarget))) {
-            attackEndTick = mob.level.getGameTime() + 20;
+            attackEndTick = mob.level().getGameTime() + 20;
             return false;
         }
         return CAN_ATTACK_TARGET.test(attackTarget);
@@ -60,12 +59,12 @@ public class GrabMeleeAttackGoal extends DelayedAttackGoal<PrehistoricSwimming> 
 
     @Override
     protected void checkAndPerformAttack(LivingEntity enemy, boolean inRange) {
-        long currentTime = mob.level.getGameTime();
+        long currentTime = mob.level().getGameTime();
         if (attackType == GRAB) {
             for (Entity passenger : mob.getPassengers()) {
                 if (passenger instanceof LivingEntity && passenger != mob.getRidingPlayer()) {
                     if (mob.tickCount % 20 == 0) {
-                        boolean hurt = passenger.hurt(DamageSource.mobAttack(mob), (float) mob.getAttributeValue(Attributes.ATTACK_DAMAGE) / 2);
+                        boolean hurt = passenger.hurt(mob.damageSources().mobAttack(mob), (float) mob.getAttributeValue(Attributes.ATTACK_DAMAGE) / 2);
                         if (!hurt || (currentTime >= grabStartTick + GRAB_DURATION && mob.getRandom().nextInt(5) == 0)) {
                             attackEndTick = currentTime + 20;
                             mob.stopGrabAttack(passenger);
@@ -86,11 +85,11 @@ public class GrabMeleeAttackGoal extends DelayedAttackGoal<PrehistoricSwimming> 
             }
         } else if (currentTime > attackEndTick + 20 && inRange) {
             //Is target smaller than 1 block (if prehistoric is adult)
-            boolean tooBig = !Util.isEntitySmallerThan(enemy, mob.grabTargetSize());
+            boolean tooBig = Util.isEntityLargerThan(enemy, mob.grabTargetSize());
             if (tooBig || mob.getRandom().nextInt(5) > 0 || mob.getVehicle() == enemy) {
                 attackType = ATTACK;
                 ServerAnimationInfo animationInfo = mob.startAttack();
-                attackEndTick = (long) (currentTime + animationInfo.animation.animationLength);
+                attackEndTick = (long) (currentTime + animationInfo.animation.length());
                 attackDamageTick = Math.min(currentTime + animationInfo.actionDelay, attackEndTick);
             } else {
                 mob.destroyBoat(enemy);

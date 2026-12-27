@@ -1,0 +1,19 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "minecraft:ochre_froglight"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:frog_dna"
+      },
+      "weight": 50.0
+    },
+    {
+      "item": {},
+      "weight": 50.0
+    }
+  ]
+}

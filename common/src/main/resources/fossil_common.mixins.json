@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.github.teamfossilsarcheology.fossil.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "AbstractClientPlayerMixin", "BakedAnimationsAdapterMixin", "CameraMixin", "DebugLevelRendererMixin", "DebugMinecraftMixin", "DebugMouseHandlerMixin",
+    "FileLoaderMixin", "HotbarManagerMixin", "ItemInHandRendererMixin", "MinecraftMixin", "ParticleAccessor", "PlayerInfoMixin", "PlayerModelMixin", "PlayerRendererMixin",
+    "TerrainParticleMixin", "TitleScreenMixin"
+  ],
+  "mixins": [
+    "AbstractArrowMixin", "AbstractFishMixin", "AnimatableManagerAccessor", "AnimationControllerAccessor", "AnimationControllerMixin", "AnimationProcessorMixin",
+    "CatMixin", "ChunkSerializerMixin", "ChunkStatusMixin", "CreativeModeTabMixin", "DataFixTypesMixin", "EnchantCommandMixin", "ExplosionMixin",
+    "JigsawPlacementMixin", "JigsawStructureMixin", "MobMixin", "NaturalSpawnerMixin", "OcelotMixin", "PlayerAdvancementsMixin", "PlayerMixin",
+    "ServerEntityMixin", "SyncedEntityDataMixin"
+  ],
+  "plugin": "com.github.teamfossilsarcheology.fossil.FossilMixinPlugin",
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

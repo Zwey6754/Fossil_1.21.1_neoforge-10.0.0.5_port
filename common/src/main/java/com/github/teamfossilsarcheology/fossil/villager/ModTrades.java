@@ -3,7 +3,11 @@ package com.github.teamfossilsarcheology.fossil.villager;
 import com.github.teamfossilsarcheology.fossil.block.ModBlocks;
 import com.github.teamfossilsarcheology.fossil.enchantment.ModEnchantments;
 import com.github.teamfossilsarcheology.fossil.item.ModItems;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.EnchantedBookItem;
@@ -12,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -19,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
+import java.util.Optional;
 
 public class ModTrades {
 
@@ -54,7 +59,7 @@ public class ModTrades {
                 list.add(new EmeraldForItems(ModBlocks.PIGLIN_FIGURINE_DESTROYED.get(), 2, 1, 2, 8));
             }
             case 5 -> {
-                list.add(new EnchantBookForEmeralds(ModEnchantments.ARCHEOLOGY.get(), 10));
+                list.add(new EnchantBookForEmeralds(ModEnchantments.ARCHEOLOGY, 10));
                 list.add(new ItemsAndEmeraldsToItems(ModItems.BROKEN_HELMET.get(), 1, ModItems.ANCIENT_HELMET.get(), 1, 2, 10));
                 list.add(new ItemsAndEmeraldsToItems(ModItems.BROKEN_SWORD.get(), 1, ModItems.ANCIENT_SWORD.get(), 1, 2, 10));
                 list.add(new ItemsForEmeralds(ModBlocks.ANCIENT_STONE.get(), 4, 4, 6, 12));
@@ -90,7 +95,7 @@ public class ModTrades {
                 list.add(new EmeraldForItems(ModItems.MAGIC_CONCH.get(), 2, 2, 8));
             }
             case 5 -> {
-                list.add(new EnchantBookForEmeralds(ModEnchantments.PALEONTOLOGY.get(), 10));
+                list.add(new EnchantBookForEmeralds(ModEnchantments.PALEONTOLOGY, 10));
                 list.add(new ItemsForEmeralds(ModItems.BONE_HELMET.get(), 3, 1, 2));
                 list.add(new ItemsForEmeralds(ModItems.BONE_CHESTPLATE.get(), 4, 1, 3));
                 list.add(new ItemsForEmeralds(ModItems.BONE_LEGGINGS.get(), 3, 1, 2));
@@ -122,9 +127,8 @@ public class ModTrades {
         }
 
         @Override
-        public MerchantOffer getOffer(Entity trader, Random random) {
-            ItemStack itemStack = new ItemStack(this.item, this.cost);
-            return new MerchantOffer(itemStack, new ItemStack(Items.EMERALD, emeraldCount), this.maxUses, this.villagerXp, this.priceMultiplier);
+        public MerchantOffer getOffer(Entity trader, RandomSource random) {
+            return new MerchantOffer(new ItemCost(this.item, this.cost), new ItemStack(Items.EMERALD, emeraldCount), this.maxUses, this.villagerXp, this.priceMultiplier);
         }
     }
 
@@ -162,8 +166,8 @@ public class ModTrades {
         }
 
         @Override
-        public MerchantOffer getOffer(Entity trader, Random random) {
-            return new MerchantOffer(new ItemStack(Items.EMERALD, this.emeraldCost), new ItemStack(this.itemStack.getItem(), this.numberOfItems), this.maxUses, this.villagerXp, this.priceMultiplier);
+        public MerchantOffer getOffer(Entity trader, RandomSource random) {
+            return new MerchantOffer(new ItemCost(Items.EMERALD, this.emeraldCost), new ItemStack(this.itemStack.getItem(), this.numberOfItems), this.maxUses, this.villagerXp, this.priceMultiplier);
         }
     }
 
@@ -194,32 +198,35 @@ public class ModTrades {
 
         @Override
         @Nullable
-        public MerchantOffer getOffer(Entity trader, Random random) {
-            return new MerchantOffer(new ItemStack(Items.EMERALD, this.emeraldCost), new ItemStack(this.fromItem.getItem(), this.fromCount), new ItemStack(this.toItem.getItem(), this.toCount), this.maxUses, this.villagerXp, this.priceMultiplier);
+        public MerchantOffer getOffer(Entity trader, RandomSource random) {
+            return new MerchantOffer(new ItemCost(Items.EMERALD, this.emeraldCost), Optional.of(new ItemCost(this.fromItem.getItem(), this.fromCount)), new ItemStack(this.toItem.getItem(), this.toCount), this.maxUses, this.villagerXp, this.priceMultiplier);
         }
     }
 
     static class EnchantBookForEmeralds implements VillagerTrades.ItemListing {
-        private final Enchantment enchantment;
+        private final ResourceKey<Enchantment> enchantment;
         private final int villagerXp;
 
-        public EnchantBookForEmeralds(Enchantment enchantment, int villagerXp) {
+        public EnchantBookForEmeralds(ResourceKey<Enchantment> enchantment, int villagerXp) {
             this.enchantment = enchantment;
             this.villagerXp = villagerXp;
         }
 
         @Override
-        public MerchantOffer getOffer(Entity trader, Random random) {
-            int level = Mth.nextInt(random, enchantment.getMinLevel(), enchantment.getMaxLevel());
-            ItemStack itemStack = EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, level));
+        public MerchantOffer getOffer(Entity trader, RandomSource random) {
+            // 1.21: enchantments are data-driven — resolve the Holder from the world's registry.
+            Holder<Enchantment> holder = trader.level().registryAccess()
+                    .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment);
+            Enchantment ench = holder.value();
+            int level = Mth.nextInt(random, ench.getMinLevel(), ench.getMaxLevel());
+            ItemStack itemStack = EnchantedBookItem.createForEnchantment(new EnchantmentInstance(holder, level));
             int cost = 2 + random.nextInt(5 + level * 10) + 3 * level;
-            if (enchantment.isTreasureOnly()) {
-                cost *= 2;
-            }
+            // TODO(Phase 4): isTreasureOnly() removed — treasure is now the #minecraft:treasure
+            //  enchantment tag; double the cost based on that tag once the datapack defines it.
             if (cost > 64) {
                 cost = 64;
             }
-            return new MerchantOffer(new ItemStack(Items.EMERALD, cost), new ItemStack(Items.BOOK), itemStack, 12, this.villagerXp, 0.2f);
+            return new MerchantOffer(new ItemCost(Items.EMERALD, cost), Optional.of(new ItemCost(Items.BOOK)), itemStack, 12, this.villagerXp, 0.2f);
         }
     }
 }

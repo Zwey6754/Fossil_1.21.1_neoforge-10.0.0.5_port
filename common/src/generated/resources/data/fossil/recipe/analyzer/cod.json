@@ -1,0 +1,29 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "minecraft:cod"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:cod_dna"
+      },
+      "weight": 92.5
+    },
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:dolphin_dna"
+      },
+      "weight": 5.0
+    },
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:polar_bear_dna"
+      },
+      "weight": 2.5
+    }
+  ]
+}

@@ -4,14 +4,13 @@ import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.block.ModBlocks;
 import com.github.teamfossilsarcheology.fossil.client.gui.WorktableScreen;
 import com.github.teamfossilsarcheology.fossil.recipe.WorktableRecipe;
-import com.mojang.blaze3d.vertex.PoseStack;
 import mezz.jei.api.gui.drawable.IDrawableAnimated;
 import mezz.jei.api.gui.drawable.IDrawableStatic;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
@@ -31,24 +30,19 @@ public class WorktableCategory extends WithFuelCategory<WorktableRecipe> {
     }
 
     @Override
-    public void draw(@NotNull WorktableRecipe recipe, @NotNull IRecipeSlotsView recipeSlotsView, @NotNull PoseStack poseStack, double mouseX, double mouseY) {
-        animatedFuel.draw(poseStack, 41, 20);
-        animatedProgress.draw(poseStack, 36, 4);
-        super.draw(recipe, recipeSlotsView, poseStack, mouseX, mouseY);
+    public void draw(@NotNull WorktableRecipe recipe, @NotNull IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
+        animatedFuel.draw(guiGraphics, 41, 20);
+        animatedProgress.draw(guiGraphics, 36, 4);
+        super.draw(recipe, recipeSlotsView, guiGraphics, mouseX, mouseY);
     }
 
     @Override
     public @NotNull Component getTitle() {
-        return new TranslatableComponent("emi.category.fossil.worktable");
+        return Component.translatable("emi.category.fossil.worktable");
     }
 
     @Override
     public @NotNull RecipeType<WorktableRecipe> getRecipeType() {
         return FossilJEIPlugin.WORKTABLE;
-    }
-
-    @Override
-    public Class<? extends WorktableRecipe> getRecipeClass() {
-        return WorktableRecipe.class;
     }
 }

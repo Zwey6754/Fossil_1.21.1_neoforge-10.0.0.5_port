@@ -35,11 +35,6 @@ public class Dimetrodon extends Prehistoric {
         return PrehistoricEntityInfo.DIMETRODON;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.7f : 0.6f);
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "minecraft:bone"
+    },
+    "S": {
+      "tag": "fossil:bones_skull"
+    },
+    "U": {
+      "tag": "fossil:bones_unique"
+    }
+  },
+  "pattern": [
+    "B B",
+    " S ",
+    "BUB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "fossil:bone_chestplate"
+  }
+}

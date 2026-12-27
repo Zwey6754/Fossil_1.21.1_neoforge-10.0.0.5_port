@@ -22,11 +22,6 @@ public class Protoceratops extends Prehistoric {
         return PrehistoricEntityInfo.PROTOCERATOPS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.65f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

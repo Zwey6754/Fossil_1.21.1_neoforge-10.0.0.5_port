@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/door_top",
-  "textures": {
-    "bottom": "fossil:block/wood/cordaites_door_bottom",
-    "top": "fossil:block/wood/cordaites_door_top"
-  }
-}

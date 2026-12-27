@@ -5,7 +5,7 @@ import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.food.Diet;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.*;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -139,7 +139,7 @@ public class EntityDataLoader extends SimpleJsonResourceReloadListener {
                     FossilMod.LOGGER.error("Missing entry for order item");
                     return Items.AIR;
                 }
-                return Registry.ITEM.getOptional(new ResourceLocation(key)).orElseGet(() -> {
+                return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(key)).orElseGet(() -> {
                     FossilMod.LOGGER.error("Order item does not exist: {}", key);
                     return Items.AIR;
                 });

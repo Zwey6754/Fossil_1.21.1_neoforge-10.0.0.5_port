@@ -3,9 +3,7 @@ package com.github.teamfossilsarcheology.fossil.client.renderer;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistoric;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricSwimming;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Matrix3f;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
@@ -13,8 +11,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib3.geo.render.built.GeoBone;
-import software.bernie.geckolib3.util.RenderUtils;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.util.RenderUtil;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -31,7 +31,7 @@ public class RidingPlayerRenderer {
      * @param bonePose       the current pose inside the rider_pos bone
      */
     public static void addPose(Entity entity, Matrix4f dispatchedPose, Matrix4f bonePose) {
-        poses.put(entity, RenderUtils.invertAndMultiplyMatrices(bonePose.copy(), dispatchedPose));
+        poses.put(entity, RenderUtil.invertAndMultiplyMatrices(bonePose, dispatchedPose));
     }
 
     public static void addBone(Entity entity, GeoBone bone) {
@@ -68,16 +68,16 @@ public class RidingPlayerRenderer {
         poseStack.translate(offset.x, offset.y, offset.z);
         //apply the transformations of the mob renderer and bones down to rider_pos
         PoseStack.Pose last = poseStack.last();
-        last.pose().multiply(relativePose);
+        last.pose().mul(relativePose);
         Matrix3f normal = new Matrix3f(relativePose);
         float det = normal.determinant();
         if (det > 1.0E-6f) {
             //remove the scale so that the normals stay correct
-            normal.mul(1 / (float) Math.cbrt(det));
+            normal.scale(1 / (float) Math.cbrt(det));
             last.normal().mul(normal);
         }
         //translate player model to rider pos
-        RenderUtils.translateToPivotPoint(poseStack, bone); //poseStack.translate(x/16, y/16, z/16);
+        RenderUtil.translateToPivotPoint(poseStack, bone); //poseStack.translate(x/16, y/16, z/16);
         //scale down player model
         float s = 1 / (prehistoric.getScale());
         poseStack.scale(s, s, s);
@@ -86,7 +86,7 @@ public class RidingPlayerRenderer {
         poseStack.translate(0, playerTranslate, 0);
         float yaw = Mth.lerp(partialTicks, prehistoric.yBodyRotO, prehistoric.yBodyRot);
         //Fix player rotation to vehicle rotation
-        poseStack.mulPose(Vector3f.YP.rotationDegrees(yaw - 180));
+        poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 180));
     }
 
     /**

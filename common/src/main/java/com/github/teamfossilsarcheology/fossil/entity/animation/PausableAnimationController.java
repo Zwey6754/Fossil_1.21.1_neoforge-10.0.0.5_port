@@ -1,24 +1,21 @@
 package com.github.teamfossilsarcheology.fossil.entity.animation;
 
-import org.apache.commons.lang3.tuple.Pair;
-import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
-import software.bernie.geckolib3.core.molang.MolangParser;
-import software.bernie.geckolib3.core.processor.IBone;
-import software.bernie.geckolib3.core.snapshot.BoneSnapshot;
-
+import software.bernie.geckolib.animatable.GeoAnimatable;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.state.BoneSnapshot;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.model.GeoModel;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
-public class PausableAnimationController<T extends IAnimatable> extends AnimationController<T> {
+public class PausableAnimationController<T extends GeoAnimatable> extends AnimationController<T> {
     private boolean paused;
     private double lastTick;
     private final Map<String, BoneSnapshot> transitionSnapshot = new HashMap<>();
 
-    public PausableAnimationController(T animatable, String name, float transitionLengthTicks, IAnimationPredicate<T> animationPredicate) {
-        super(animatable, name, transitionLengthTicks, animationPredicate);
+    public PausableAnimationController(T animatable, String name, int transitionTickTime, AnimationStateHandler<T> animationHandler) {
+        super(animatable, name, transitionTickTime, animationHandler);
     }
 
     public boolean isPaused() {
@@ -39,7 +36,7 @@ public class PausableAnimationController<T extends IAnimatable> extends Animatio
      */
     public double getCurrentTick() {
         if (getCurrentAnimation() != null) {
-            return lastTick % getCurrentAnimation().animationLength;
+            return lastTick % getCurrentAnimation().animation().length();
         }
         return lastTick;
     }
@@ -70,24 +67,25 @@ public class PausableAnimationController<T extends IAnimatable> extends Animatio
         if (animationSpeed == 0) {
             return;
         }
-        if (animationSpeed != this.animationSpeed && getCurrentAnimation() != null) {
+        if (animationSpeed != getAnimationSpeed() && getCurrentAnimation() != null) {
             double timeInAnim = animationTick - tickOffset;
             //Inverse of how much the tick will change after changing the animation speed
-            double mult = this.animationSpeed / animationSpeed;
+            double mult = getAnimationSpeed() / animationSpeed;
             tickOffset = animationTick - timeInAnim * mult;
             setAnimationSpeed(animationSpeed);
         }
     }
 
     @Override
-    public void process(double tick, AnimationEvent<T> event, List<IBone> modelRendererList, Map<String, Pair<IBone, BoneSnapshot>> boneSnapshotCollection, MolangParser parser, boolean crashWhenCantFindBone) {
-        initializeBoneSnapshots(modelRendererList);
-        super.process(tick, event, modelRendererList, boneSnapshotCollection, parser, crashWhenCantFindBone);
+    public void process(GeoModel<T> model, AnimationState<T> state, Map<String, GeoBone> bones, Map<String, BoneSnapshot> snapshots,
+                        double seekTime, boolean crashWhenCantFindBone) {
+        initializeBoneSnapshots(bones);
+        super.process(model, state, bones, snapshots, seekTime, crashWhenCantFindBone);
     }
 
-    private void initializeBoneSnapshots(List<IBone> modelRendererList) {
-        for (IBone bone : modelRendererList) {
-            transitionSnapshot.putIfAbsent(bone.getName(), new BoneSnapshot(bone.getInitialSnapshot()));
+    private void initializeBoneSnapshots(Map<String, GeoBone> bones) {
+        for (GeoBone bone : bones.values()) {
+            transitionSnapshot.computeIfAbsent(bone.getName(), name -> BoneSnapshot.copy(bone.getInitialSnapshot()));
         }
     }
 

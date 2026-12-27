@@ -1,6 +1,7 @@
 package com.github.teamfossilsarcheology.fossil.entity;
 
 import com.github.teamfossilsarcheology.fossil.FossilMod;
+import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.EntityInfo;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricEntityInfo;
 import com.github.teamfossilsarcheology.fossil.item.DNAItem;
 import com.github.teamfossilsarcheology.fossil.item.ModItems;
@@ -11,6 +12,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,10 +26,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -34,14 +38,12 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class Poster extends HangingEntity implements EntitySpawnExtension {
     private static final EntityDataAccessor<String> VARIANT = SynchedEntityData.defineId(Poster.class, EntityDataSerializers.STRING);
     public static final int WIDTH = 64;
     public static final int HEIGHT = 32;
-    private boolean changedInWorld;
 
     public Poster(EntityType<? extends HangingEntity> entityType, Level level) {
         super(entityType, level);
@@ -60,15 +62,14 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(VARIANT, Variant.BLANK.name());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(VARIANT, Variant.BLANK.name());
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putString("Variant", getVariantName());
-        compound.putBoolean("ChangedInWorld", changedInWorld);
         compound.putByte("Facing", (byte) direction.get2DDataValue());
     }
 
@@ -76,7 +77,6 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         setVariant(Variant.byName().getOrDefault(compound.getString("Variant"), Variant.BLANK));
-        changedInWorld = compound.getBoolean("ChangedInWorld");
         setDirection(Direction.from2DDataValue(compound.getByte("Facing")));
     }
 
@@ -85,26 +85,19 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
         ItemStack itemStack = player.getItemInHand(hand);
         boolean success = false;
         if (itemStack.is(ModItems.FAILURESAURUS_FLESH.get())) {
-            changeVariant(Variant.FAILURESAURUS);
+            setVariant(Variant.FAILURESAURUS);
             success = true;
         } else if (itemStack.getItem() instanceof DNAItem dnaItem) {
             String name = dnaItem.getInfo().name();
             if (Variant.byName().containsKey(name)) {
-                changeVariant(Variant.byName().get(name));
+                setVariant(Variant.byName().get(name));
                 success = true;
             }
         }
         if (success) {
-            return InteractionResult.sidedSuccess(player.level.isClientSide);
+            return InteractionResult.sidedSuccess(player.level().isClientSide);
         }
         return InteractionResult.FAIL;
-    }
-
-    private void changeVariant(Variant variant) {
-        if (variant != getVariant()) {
-            setVariant(variant);
-            changedInWorld = true;
-        }
     }
 
     public String getVariantName() {
@@ -125,30 +118,54 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
     }
 
     @Override
+    public Vec3 trackingPosition() {
+        // Like vanilla Painting: sync the attachment block corner instead of the bounding box center,
+        // otherwise the client reconstructs a shifted BlockPos from the packet coordinates.
+        return Vec3.atLowerCornerOf(this.pos);
+    }
+
     public int getWidth() {
         return WIDTH;
     }
 
-    @Override
     public int getHeight() {
         return HEIGHT;
     }
 
     @Override
+    protected @NotNull AABB calculateBoundingBox(BlockPos pos, Direction facing) {
+        // WIDTH/HEIGHT are in pixels, while the vanilla HangingEntity support box works in block units.
+        double widthBlocks = WIDTH / 16.0;
+        double heightBlocks = HEIGHT / 16.0;
+        Vec3 center = Vec3.atCenterOf(pos).relative(facing, -0.46875);
+        double widthOffset = widthBlocks % 2 == 0 ? 0.5 : 0.0;
+        double heightOffset = heightBlocks % 2 == 0 ? 0.5 : 0.0;
+        Direction ccw = facing.getCounterClockWise();
+        center = center.relative(ccw, widthOffset).relative(Direction.UP, heightOffset);
+        Direction.Axis axis = facing.getAxis();
+        double sizeX = axis == Direction.Axis.X ? 0.0625 : widthBlocks;
+        double sizeY = heightBlocks;
+        double sizeZ = axis == Direction.Axis.Z ? 0.0625 : widthBlocks;
+        return AABB.ofSize(center, sizeX, sizeY, sizeZ);
+    }
+
+    @Override
     public void dropItem(@Nullable Entity brokenEntity) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+        if (!level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
             return;
         }
         playSound(SoundEvents.STONE_BREAK, 1.0f, 1.0f);
         if (brokenEntity instanceof Player player && player.getAbilities().instabuild) {
             return;
         }
-        spawnAtLocation(changedInWorld ? ModItems.BLANK_POSTER.get() : getVariant().getItem());
+        //TODO: Fix for poster that was crafted
+        spawnAtLocation(ModItems.BLANK_POSTER.get());
     }
 
     @Override
     public ItemStack getPickResult() {
-        return new ItemStack(getVariant().getItem());
+        //TODO: All posters should return the correct item
+        return new ItemStack(ModItems.BLANK_POSTER.get());
     }
 
     @Override
@@ -157,8 +174,8 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
     }
 
     @Override
-    public @NotNull Packet<?> getAddEntityPacket() {
-        return NetworkManager.createAddEntityPacket(this);
+    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
+        return NetworkManager.createAddEntityPacket(this, serverEntity);
     }
 
     @Override
@@ -176,7 +193,7 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
     }
 
     public enum Variant {
-        BLANK("BLANK", () -> ModItems.BLANK_POSTER.get()),
+        BLANK("BLANK"),
         ACROCANTHOSAURUS(PrehistoricEntityInfo.ACROCANTHOSAURUS),
         ALLIGATOR_GAR(PrehistoricEntityInfo.ALLIGATOR_GAR),
         ALLOSAURUS(PrehistoricEntityInfo.ALLOSAURUS),
@@ -188,7 +205,7 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
         DESMATOSUCHUS(PrehistoricEntityInfo.DESMATOSUCHUS),
         DILOPHOSAURUS(PrehistoricEntityInfo.DILOPHOSAURUS),
         DIMETRODON(PrehistoricEntityInfo.DIMETRODON),
-        FAILURESAURUS("FAILURESAURUS", () -> ModItems.FAILURESAURUS_POSTER.get()),
+        FAILURESAURUS("FAILURESAURUS"),
         FALCARIUS(PrehistoricEntityInfo.FALCARIUS),
         GASTONIA(PrehistoricEntityInfo.GASTONIA),
         HYBODUS(PrehistoricEntityInfo.HYBODUS),
@@ -213,19 +230,13 @@ public class Poster extends HangingEntity implements EntitySpawnExtension {
 
         private static final Map<String, Variant> BY_NAME = Arrays.stream(values()).collect(Collectors.toMap(Enum::name, Function.identity()));
         public final ResourceLocation textureLocation;
-        private final Supplier<Item> item;
 
-        Variant(PrehistoricEntityInfo info) {
-            this(info.name(), () -> info.posterItem);
+        Variant(EntityInfo info) {
+            this.textureLocation = FossilMod.location("textures/entity/poster/poster_" + info.name().toLowerCase(Locale.ROOT) + ".png");
         }
 
-        Variant(String textureName, Supplier<Item> item) {
+        Variant(String textureName) {
             this.textureLocation = FossilMod.location("textures/entity/poster/poster_" + textureName.toLowerCase(Locale.ROOT) + ".png");
-            this.item = item;
-        }
-
-        public Item getItem() {
-            return item.get();
         }
 
         public static Map<String, Variant> byName() {

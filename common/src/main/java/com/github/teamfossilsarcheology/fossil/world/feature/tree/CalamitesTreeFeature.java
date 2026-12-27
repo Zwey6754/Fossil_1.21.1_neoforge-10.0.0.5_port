@@ -40,25 +40,25 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
             if (i < thickHeight) {
                 BlockPos eastPos = pos.offset(1, i, 0);
                 BlockState stateEast = level.getBlockState(eastPos);
-                if (stateEast.getMaterial().isReplaceable()) {
+                if (stateEast.canBeReplaced()) {
                     level.setBlock(eastPos, log, 19);
                 }
 
                 BlockPos westPos = pos.offset(-1, i, 0);
                 BlockState stateWest = level.getBlockState(westPos);
-                if (stateWest.getMaterial().isReplaceable()) {
+                if (stateWest.canBeReplaced()) {
                     level.setBlock(westPos, log, 19);
                 }
 
                 BlockPos southPos = pos.offset(0, i, 1);
                 BlockState stateSouth = level.getBlockState(southPos);
-                if (stateSouth.getMaterial().isReplaceable()) {
+                if (stateSouth.canBeReplaced()) {
                     level.setBlock(southPos, log, 19);
                 }
 
                 BlockPos northPos = pos.offset(0, i, -1);
                 BlockState stateNorth = level.getBlockState(northPos);
-                if (stateNorth.getMaterial().isReplaceable()) {
+                if (stateNorth.canBeReplaced()) {
                     level.setBlock(northPos, log, 19);
                 }
             }
@@ -92,7 +92,7 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
                         for (int d = 1; d <= 2; d++) {
                             BlockPos logPos = pos.offset(dir.getStepX() * d, sectionBaseY, dir.getStepZ() * d);
                             BlockState stateAt = level.getBlockState(logPos);
-                            if (stateAt.getMaterial().isReplaceable()) {
+                            if (stateAt.canBeReplaced()) {
                                 level.setBlock(logPos, log.setValue(RotatedPillarBlock.AXIS,
                                         (dir == Direction.NORTH || dir == Direction.SOUTH)
                                                 ? Direction.Axis.Z
@@ -108,7 +108,7 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
                         for (int d = 1; d <= 4; d++) {
                             BlockPos logPos = pos.offset(dir.getStepX() * d, sectionBaseY, dir.getStepZ() * d);
                             BlockState stateAt = level.getBlockState(logPos);
-                            if (stateAt.getMaterial().isReplaceable()) {
+                            if (stateAt.canBeReplaced()) {
                                 level.setBlock(logPos, log.setValue(RotatedPillarBlock.AXIS,
                                         (dir == Direction.NORTH || dir == Direction.SOUTH)
                                                 ? Direction.Axis.Z
@@ -131,7 +131,7 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
             for (BlockPos relPos : sectionLayout) {
                 BlockPos leafPos = pos.offset(relPos.getX(), sectionBaseY + relPos.getY(), relPos.getZ());
                 BlockState stateAtPos = level.getBlockState(leafPos);
-                if (stateAtPos.getMaterial().isReplaceable()) {
+                if (stateAtPos.canBeReplaced()) {
                     placeLeaf(level, leafPos, leaves);
                 }
             }
@@ -141,7 +141,7 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
         for (BlockPos relPos : TreeBranchLayouts.CALAMITES_LARGE_SECTION_0) {
             BlockPos leafPos = pos.offset(relPos.getX(), treeHeight + relPos.getY() - 1, relPos.getZ());
             BlockState stateAtPos = level.getBlockState(leafPos);
-            if (stateAtPos.getMaterial().isReplaceable()) {
+            if (stateAtPos.canBeReplaced()) {
                 placeLeaf(level, leafPos, leaves);
             }
         }
@@ -150,13 +150,13 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
         if (context.random().nextBoolean()) {
             BlockPos leafPos = pos.above(treeHeight);
             BlockState stateAtPos = level.getBlockState(leafPos);
-            if (stateAtPos.getMaterial().isReplaceable()) {
+            if (stateAtPos.canBeReplaced()) {
                 placeLeaf(level, leafPos, leaves);
             }
             if (context.random().nextBoolean()) {
                 leafPos = pos.above(treeHeight + 1);
                 stateAtPos = level.getBlockState(leafPos);
-                if (stateAtPos.getMaterial().isReplaceable()) {
+                if (stateAtPos.canBeReplaced()) {
                     placeLeaf(level, leafPos, leaves);
                 }
             }
@@ -259,7 +259,7 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
             for (BlockPos relPos : sectionLayout) {
                 BlockPos leafPos = pos.offset(relPos.getX(), sectionBaseY + relPos.getY(), relPos.getZ());
                 BlockState stateAtPos = level.getBlockState(leafPos);
-                if (stateAtPos.getMaterial().isReplaceable()) {
+                if (stateAtPos.canBeReplaced()) {
                     placeLeaf(level, leafPos, leaves);
                 }
             }
@@ -270,7 +270,7 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
         for (BlockPos relPos : TreeBranchLayouts.CALAMITES_MED_SECTION_0) {
             BlockPos leafPos = pos.offset(relPos.getX(), treeHeight + relPos.getY(), relPos.getZ());
             BlockState stateAtPos = level.getBlockState(leafPos);
-            if (stateAtPos.getMaterial().isReplaceable()) {
+            if (stateAtPos.canBeReplaced()) {
                 placeLeaf(level, leafPos, leaves);
             }
         }
@@ -279,13 +279,13 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
         if (context.random().nextBoolean()) {
             BlockPos leafPos = pos.above(treeHeight + 1);
             BlockState stateAtPos = level.getBlockState(leafPos);
-            if (stateAtPos.getMaterial().isReplaceable()) {
+            if (stateAtPos.canBeReplaced()) {
                 placeLeaf(level, leafPos, leaves);
             }
             if (context.random().nextBoolean()) {
                 leafPos = pos.above(treeHeight + 2);
                 stateAtPos = level.getBlockState(leafPos);
-                if (stateAtPos.getMaterial().isReplaceable()) {
+                if (stateAtPos.canBeReplaced()) {
                     placeLeaf(level, leafPos, leaves);
                 }
             }
@@ -335,7 +335,7 @@ public class CalamitesTreeFeature extends CustomTreeFeature {
             BlockPos leafPos = leafPositions.get(i);
             BlockPos worldPos = pos.above(treeHeight).offset(leafPos);
             BlockState stateAtPos = level.getBlockState(worldPos);
-            if (stateAtPos.getMaterial().isReplaceable()) {
+            if (stateAtPos.canBeReplaced()) {
                 placeLeaf(level, pos.above(treeHeight).offset(leafPos), leaves);
             }
         }

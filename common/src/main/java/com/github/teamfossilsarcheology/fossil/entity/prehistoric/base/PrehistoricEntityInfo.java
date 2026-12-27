@@ -1,5 +1,6 @@
 package com.github.teamfossilsarcheology.fossil.entity.prehistoric.base;
 
+import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.entity.ModEntities;
 import com.github.teamfossilsarcheology.fossil.entity.Poster;
 import com.github.teamfossilsarcheology.fossil.entity.data.EntityDataLoader;
@@ -9,7 +10,6 @@ import com.github.teamfossilsarcheology.fossil.util.TimePeriod;
 import dev.architectury.core.item.ArchitecturyMobBucketItem;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -144,7 +144,7 @@ public enum PrehistoricEntityInfo implements EntityInfo {
         this.mobType = mobType;
         this.timePeriod = timePeriod;
         this.resourceName = this.name().toLowerCase(Locale.ROOT);
-        this.displayName = () -> new TranslatableComponent("entity.fossil." + resourceName);
+        this.displayName = () -> Component.translatable("entity.fossil." + resourceName);
         this.backgroundEggColor = backgroundEggColor;
         this.highlightEggColor = highlightEggColor;
         this.bucketable = flags.contains(BUCKETABLE);
@@ -179,7 +179,7 @@ public enum PrehistoricEntityInfo implements EntityInfo {
             registerItem("spawn_egg", info, properties -> new CustomSpawnEggItem(info), item -> info.spawnEggItem = item);
 
             if (info.bucketable) {
-                registerItem("bucket_item", info, properties -> new ArchitecturyMobBucketItem(info.entitySupplier, () -> Fluids.WATER, () -> SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1).tab(ModTabs.FA_MOB_ITEM_TAB)),
+                registerItem("bucket_item", info, properties -> new ArchitecturyMobBucketItem(info.entitySupplier, () -> Fluids.WATER, () -> SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1).arch$tab(ModTabs.FA_MOB_ITEM_TAB)),
                         item -> info.bucketItem = item);
             }
             if (Poster.Variant.byName().containsKey(info.name())) {
@@ -189,7 +189,7 @@ public enum PrehistoricEntityInfo implements EntityInfo {
     }
 
     private static void registerItem(String name, PrehistoricEntityInfo info, Function<Item.Properties, Item> item, Consumer<Item> listener) {
-        ModItems.ITEMS.register(name + "_" + info.resourceName, () -> item.apply(new Item.Properties().tab(ModTabs.FA_MOB_ITEM_TAB))).listen(listener);
+        ModItems.ITEMS.register(name + "_" + info.resourceName, () -> item.apply(new Item.Properties().arch$tab(ModTabs.FA_MOB_ITEM_TAB))).listen(listener);
     }
 
     public static List<PrehistoricEntityInfo> getTimePeriodList(TimePeriod... periods) {
@@ -220,7 +220,7 @@ public enum PrehistoricEntityInfo implements EntityInfo {
         try {
             className = mob.getClass().getSimpleName();
         } catch (Exception e) {
-            System.out.println(e);
+            FossilMod.LOGGER.warn(e);
         }
         return !className.isEmpty() && (mob instanceof AbstractHorse || className.contains("Cow") || className.contains("Sheep") || className.contains("Pig")
                 || className.contains("Rabbit") || className.contains("Goat") || className.contains("Ferret") || className.contains("Hedgehog")

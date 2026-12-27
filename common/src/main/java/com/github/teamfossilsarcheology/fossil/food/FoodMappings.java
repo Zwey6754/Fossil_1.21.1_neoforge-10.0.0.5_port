@@ -4,7 +4,7 @@ package com.github.teamfossilsarcheology.fossil.food;
 import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.config.FossilConfig;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -57,7 +57,7 @@ public abstract class FoodMappings {
         }
         EntityType<?> entityType = entity.getType();
         if (!FossilConfig.isEnabled(FossilConfig.DINOS_EAT_MODDED_MOBS)) {
-            String namespace = Registry.ENTITY_TYPE.getKey(entityType).getNamespace();
+            String namespace = BuiltInRegistries.ENTITY_TYPE.getKey(entityType).getNamespace();
             if (!namespace.equals(FossilMod.MOD_ID) && !namespace.equals("minecraft")) {
                 return 0;
             }
@@ -70,7 +70,7 @@ public abstract class FoodMappings {
                     int mappingPoints = entityValues.getInt(entityType);
                     if (mappingPoints > 0) {
                         //Scale points based on difference between current dimensions and base dimensions
-                        float scale = entity.getBbWidth() / entityType.getDimensions().width * entity.getBbHeight() / entityType.getDimensions().height;
+                        float scale = entity.getBbWidth() / entityType.getDimensions().width() * entity.getBbHeight() / entityType.getDimensions().height();
                         return Math.round(mappingPoints * scale);
                     } else {
                         return Math.round(entity.getBbWidth() * entity.getBbHeight() * 10);
@@ -107,7 +107,8 @@ public abstract class FoodMappings {
     @Deprecated(forRemoval = true, since = "10.0.0.0")
     public static void addMeat(ItemLike itemLike) {
         Item item = itemLike.asItem();
-        addMeat(itemLike, item.getFoodProperties() != null ? item.getFoodProperties().getNutrition() * FoodType.MEAT.multiplier() : FoodType.MEAT.fallback());
+        var foodData = item.components().get(net.minecraft.core.component.DataComponents.FOOD);
+        addMeat(itemLike, foodData != null ? foodData.nutrition() * FoodType.MEAT.multiplier() : FoodType.MEAT.fallback());
     }
 
     /**
@@ -131,7 +132,8 @@ public abstract class FoodMappings {
      */
     @Deprecated(forRemoval = true, since = "10.0.0.0")
     public static void addFish(Item item) {
-        int food = item.getFoodProperties() != null ? item.getFoodProperties().getNutrition() * FoodType.FISH.multiplier() : FoodType.FISH.fallback();
+        var foodData = item.components().get(net.minecraft.core.component.DataComponents.FOOD);
+        int food = foodData != null ? foodData.nutrition() * FoodType.FISH.multiplier() : FoodType.FISH.fallback();
         addFish(item, food);
     }
 
@@ -148,7 +150,8 @@ public abstract class FoodMappings {
      */
     @Deprecated(forRemoval = true, since = "10.0.0.0")
     public static void addEgg(Item item) {
-        int food = item.getFoodProperties() != null ? item.getFoodProperties().getNutrition() * FoodType.EGG.multiplier() : FoodType.EGG.fallback();
+        var foodData = item.components().get(net.minecraft.core.component.DataComponents.FOOD);
+        int food = foodData != null ? foodData.nutrition() * FoodType.EGG.multiplier() : FoodType.EGG.fallback();
         addEgg(item, food);
     }
 
@@ -173,7 +176,8 @@ public abstract class FoodMappings {
      */
     @Deprecated(forRemoval = true, since = "10.0.0.0")
     public static void addPlant(Item item) {
-        int food = item.getFoodProperties() != null ? item.getFoodProperties().getNutrition() * FoodType.PLANT.multiplier() : FoodType.PLANT.fallback();
+        var foodData = item.components().get(net.minecraft.core.component.DataComponents.FOOD);
+        int food = foodData != null ? foodData.nutrition() * FoodType.PLANT.multiplier() : FoodType.PLANT.fallback();
         addPlant(item, food);
     }
 

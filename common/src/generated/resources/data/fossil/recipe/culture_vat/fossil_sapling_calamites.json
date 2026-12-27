@@ -1,0 +1,10 @@
+{
+  "type": "fossil:culture_vat",
+  "input": {
+    "item": "fossil:fossil_sapling_calamites"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:calamites_sapling"
+  }
+}

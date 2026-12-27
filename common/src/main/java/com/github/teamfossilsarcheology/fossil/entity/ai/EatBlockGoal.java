@@ -39,7 +39,7 @@ public class EatBlockGoal extends MoveToFoodGoal {
     @Override
     public boolean canContinueToUse() {
         if (animEndTick != 0) {
-            return entity.level.getGameTime() < animEndTick;
+            return entity.level().getGameTime() < animEndTick;
         }
         return super.canContinueToUse();
     }
@@ -48,14 +48,14 @@ public class EatBlockGoal extends MoveToFoodGoal {
     public void tick() {
         super.tick();
         if (isReachedTarget() && !done) {
-            int foodAmount = FoodMappings.getFoodAmount(entity.level.getBlockState(getMoveToTarget()).getBlock(), entity.data().diet());
+            int foodAmount = FoodMappings.getFoodAmount(entity.level().getBlockState(getMoveToTarget()).getBlock(), entity.data().diet());
             entity.feed(foodAmount);
             entity.heal(foodAmount / 10f);
-            entity.level.destroyBlock(getMoveToTarget(), false);
-            entity.gameEvent(GameEvent.EAT, entity.eyeBlockPosition());
+            entity.level().destroyBlock(getMoveToTarget(), false);
+            entity.gameEvent(GameEvent.EAT);
             AnimationInfo animationInfo = entity.nextEatingAnimation();
             entity.getAnimationLogic().triggerAnimation(AnimationLogic.EAT_CTRL, animationInfo, AnimationCategory.EAT);
-            animEndTick = (long) (entity.level.getGameTime() + animationInfo.animation.animationLength);
+            animEndTick = (long) (entity.level().getGameTime() + animationInfo.animation.length());
             done = true;
         }
     }

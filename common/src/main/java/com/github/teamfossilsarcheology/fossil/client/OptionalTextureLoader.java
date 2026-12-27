@@ -22,7 +22,7 @@ public class OptionalTextureLoader extends ResourceLoader<Pair<Set<String>, Set<
     private final List<Consumer<OptionalTextureLoader>> listeners = new ArrayList<>();
 
     public OptionalTextureLoader() {
-        super(PackType.CLIENT_RESOURCES, FossilMod.MOD_ID, "textures/entity", ".png");
+        super(PackType.CLIENT_RESOURCES, "textures/entity", ".png");
     }
 
 
@@ -30,7 +30,7 @@ public class OptionalTextureLoader extends ResourceLoader<Pair<Set<String>, Set<
     protected @NotNull Pair<Set<String>, Set<String>> prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
         ImmutableSet.Builder<String> babySetBuilder = ImmutableSet.builder();
         ImmutableSet.Builder<String> teenSetBuilder = ImmutableSet.builder();
-        for (ResourceLocation resourceLocation : listResources(resourceManager)) {
+        for (ResourceLocation resourceLocation : listResources(resourceManager).keySet()) {
             String path = resourceLocation.getPath();
             String entityName = path.split("/")[2];
             if (path.contains("baby")) {

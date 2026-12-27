@@ -26,11 +26,11 @@ public class Gallimimus extends PrehistoricFlocking {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1, 0.8f);
+            return super.getDefaultDimensions(poseIn).scale(1, 0.8f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -51,10 +51,10 @@ public class Gallimimus extends PrehistoricFlocking {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (getRidingPlayer() != null) {
-            maxUpStep = 2;
-        } else {
-            maxUpStep = 0.6f;
+        //1.21.1: setMaxUpStep removed; step height is the STEP_HEIGHT attribute now.
+        var stepHeight = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+        if (stepHeight != null) {
+            stepHeight.setBaseValue(getRidingPlayer() != null ? 2 : 0.6f);
         }
     }
 
@@ -67,11 +67,6 @@ public class Gallimimus extends PrehistoricFlocking {
             return groupLeader.aiResponseType();
         }
         return groupSize >= 3 ? PrehistoricEntityInfoAI.Response.TERRITORIAL : PrehistoricEntityInfoAI.Response.SCARED;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight();
     }
 
     @Nullable

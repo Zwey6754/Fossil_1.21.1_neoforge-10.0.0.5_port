@@ -14,6 +14,6 @@ public class LaserPointRenderer extends EntityRenderer<LaserPointEntity> {
     @Override
     public @NotNull ResourceLocation getTextureLocation(LaserPointEntity entity) {
         // doesn't matter, but we need to return some texture
-        return new ResourceLocation("minecraft", "textures/particle/glitter_0.png");
+        return ResourceLocation.fromNamespaceAndPath("minecraft", "textures/particle/glitter_0.png");
     }
 }

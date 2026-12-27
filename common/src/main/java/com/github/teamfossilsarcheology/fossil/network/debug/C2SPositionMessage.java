@@ -1,7 +1,7 @@
 package com.github.teamfossilsarcheology.fossil.network.debug;
 
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -36,7 +36,7 @@ public class C2SPositionMessage {
             if (!MessageHandler.canUseDebug(contextSupplier.get().getPlayer()) || !Double.isFinite(position)) {
                 return;
             }
-            Entity entity = contextSupplier.get().getPlayer().level.getEntity(entityId);
+            Entity entity = contextSupplier.get().getPlayer().level().getEntity(entityId);
             if (entity != null) {
                 Vec3 target = entity.position().with(axis, position);
                 entity.teleportTo(target.x, target.y, target.z);
@@ -47,7 +47,7 @@ public class C2SPositionMessage {
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(C2SPositionMessage.class, C2SPositionMessage::write, C2SPositionMessage::new, C2SPositionMessage::apply);
     }
 }

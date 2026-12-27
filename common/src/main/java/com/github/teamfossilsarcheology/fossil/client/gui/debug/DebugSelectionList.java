@@ -1,9 +1,9 @@
 package com.github.teamfossilsarcheology.fossil.client.gui.debug;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
-import net.minecraft.client.gui.components.Widget;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.jetbrains.annotations.NotNull;
 
@@ -12,14 +12,22 @@ import java.util.List;
 import java.util.Optional;
 
 public class DebugSelectionList<E extends ContainerObjectSelectionList.Entry<E>> extends ContainerObjectSelectionList<E> {
-    protected final List<Widget> widgets = new ArrayList<>();
-    protected final List<GuiEventListener> renderables = new ArrayList<>();
+    protected final List<Renderable> renderables = new ArrayList<>();
+    protected final List<GuiEventListener> listeners = new ArrayList<>();
     protected final int rowWidth;
+    // In 1.21 AbstractSelectionList no longer exposes x0/x1/y0 fields; we keep our own
+    // geometry source-of-truth and wire it into the widget position below.
+    protected int x0;
+    protected int x1;
+    protected int y0;
     private GuiEventListener focused;
 
     public DebugSelectionList(Minecraft minecraft, int rowWidth, int width, int height, int y0, int y1, int itemHeight) {
-        super(minecraft, width, height, y0, y1, itemHeight);
+        // 1.21 ctor is (Minecraft, width, height, y, itemHeight)
+        super(minecraft, width, height, y0, itemHeight);
         this.rowWidth = rowWidth;
+        this.y0 = y0;
+        setY(y0);
     }
 
     @Override
@@ -28,8 +36,25 @@ public class DebugSelectionList<E extends ContainerObjectSelectionList.Entry<E>>
     }
 
     @Override
+    public int getRowLeft() {
+        return getEntryLeftPos();
+    }
+
+    /**
+     * Left position used for entry rendering and mouse picking. Subclasses override to offset.
+     */
+    protected int getEntryLeftPos() {
+        return x0;
+    }
+
+    @Override
+    protected int getScrollbarPosition() {
+        return x0 + rowWidth + 6;
+    }
+
+    @Override
     public @NotNull Optional<GuiEventListener> getChildAt(double mouseX, double mouseY) {
-        for (GuiEventListener guiEventListener : renderables) {
+        for (GuiEventListener guiEventListener : listeners) {
             if (!guiEventListener.isMouseOver(mouseX, mouseY)) continue;
             return Optional.of(guiEventListener);
         }
@@ -38,7 +63,7 @@ public class DebugSelectionList<E extends ContainerObjectSelectionList.Entry<E>>
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        for (GuiEventListener guiEventListener : renderables) {
+        for (GuiEventListener guiEventListener : listeners) {
             if (!guiEventListener.mouseClicked(mouseX, mouseY, button)) continue;
             focused = guiEventListener;
             if (button == 0) {
@@ -59,19 +84,19 @@ public class DebugSelectionList<E extends ContainerObjectSelectionList.Entry<E>>
     }
 
     @Override
-    protected void renderList(PoseStack poseStack, int x, int y, int mouseX, int mouseY, float partialTick) {
-        super.renderList(poseStack, x, y, mouseX, mouseY, partialTick);
-        widgets.forEach(widget -> widget.render(poseStack, mouseX, mouseY, partialTick));
+    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
+        renderables.forEach(renderable -> renderable.render(guiGraphics, mouseX, mouseY, partialTick));
     }
 
-    protected <T extends Widget & GuiEventListener> void removeWidget(T widget) {
-        widgets.remove(widget);
+    protected <T extends Renderable & GuiEventListener> void removeWidget(T widget) {
         renderables.remove(widget);
+        listeners.remove(widget);
     }
 
-    protected <T extends Widget & GuiEventListener> T addWidget(T widget) {
-        widgets.add(widget);
+    protected <T extends Renderable & GuiEventListener> T addWidget(T widget) {
         renderables.add(widget);
+        listeners.add(widget);
         return widget;
     }
 }

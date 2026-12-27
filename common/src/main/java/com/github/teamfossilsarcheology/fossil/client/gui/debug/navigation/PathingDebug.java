@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,7 +24,7 @@ public class PathingDebug {
     public static boolean addNodeToPathMode;
     public static int pickBlockOffset;
 
-    private static final Map<BlockPathTypes, Float> pathfindingMalus = Maps.newEnumMap(BlockPathTypes.class);
+    private static final Map<PathType, Float> pathfindingMalus = Maps.newEnumMap(PathType.class);
 
     public static void addToPath(BlockPos pos) {
         if (pathNavigation1 != null && pathNavigation1.getPath() != null) {
@@ -99,7 +99,7 @@ public class PathingDebug {
         Vec3 view = camera.getViewVector(1.0f);
         double range = 30;
         Vec3 end = eye.add(view.x * range, view.y * range, view.z * range);
-        BlockHitResult hitResult = camera.level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, camera));
+        BlockHitResult hitResult = camera.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, camera));
         return hitResult.getLocation();
     }
 
@@ -109,10 +109,10 @@ public class PathingDebug {
         Vec3 view = camera.getViewVector(1.0f);
         double range = 30;
         Vec3 end = eye.add(view.x * range, view.y * range, view.z * range);
-        if (!mc.level.getFluidState(new BlockPos(eye)).isEmpty()) {
+        if (!mc.level.getFluidState(BlockPos.containing(eye)).isEmpty()) {
             eye = eye.add(view.scale(2));
         }
-        return camera.level.clip(new ClipContext(eye.add(view.scale(pickBlockOffset)), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, camera));
+        return camera.level().clip(new ClipContext(eye.add(view.scale(pickBlockOffset)), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, camera));
     }
 
     public static BlockPos getBlockHitResult(Minecraft mc) {
@@ -124,15 +124,15 @@ public class PathingDebug {
         Entity camera = mc.getCameraEntity();
         Vec3 eye = camera.getEyePosition();
         Vec3 view = camera.getViewVector(1.0f);
-        return new BlockPos(eye.add(view.scale(pickBlockOffset+1)));
+        return BlockPos.containing(eye.add(view.scale(pickBlockOffset+1)));
     }
 
-    public static float getPathfindingMalus(BlockPathTypes nodeType) {
+    public static float getPathfindingMalus(PathType nodeType) {
         Float float_ = pathfindingMalus.get(nodeType);
         return float_ == null ? nodeType.getMalus() : float_;
     }
 
-    public static void setPathfindingMalus(BlockPathTypes nodeType, float malus) {
+    public static void setPathfindingMalus(PathType nodeType, float malus) {
         pathfindingMalus.put(nodeType, malus);
     }
 

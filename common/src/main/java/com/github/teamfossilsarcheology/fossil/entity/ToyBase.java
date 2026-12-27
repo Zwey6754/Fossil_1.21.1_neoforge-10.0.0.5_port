@@ -4,7 +4,10 @@ import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistor
 import com.github.teamfossilsarcheology.fossil.util.Version;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -18,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Set;
 
 public abstract class ToyBase extends Entity {
-    private static final Set<WoodType> VANILLA_WOOD_TYPES = Set.of(WoodType.OAK, WoodType.SPRUCE, WoodType.BIRCH, WoodType.ACACIA, WoodType.JUNGLE, WoodType.DARK_OAK, WoodType.CRIMSON, WoodType.WARPED);
+    private static final Set<WoodType> VANILLA_WOOD_TYPES = Set.of(WoodType.OAK, WoodType.SPRUCE, WoodType.BIRCH, WoodType.ACACIA, WoodType.JUNGLE, WoodType.DARK_OAK, WoodType.CRIMSON, WoodType.WARPED, WoodType.MANGROVE, WoodType.BAMBOO, WoodType.CHERRY);
 
     public final int moodBonus;
     protected final SoundEvent attackNoise;
@@ -33,20 +36,20 @@ public abstract class ToyBase extends Entity {
         return VANILLA_WOOD_TYPES.contains(woodType);
     }
 
-    protected boolean skipAI() {
-        return true;
+    protected boolean tickAI() {
+        return false;
     }
 
     @Override
     public void baseTick() {
-        if (!skipAI()) {
+        if (tickAI()) {
             super.baseTick();
         }
     }
 
     @Override
     public void tick() {
-        if (!skipAI()) {
+        if (tickAI()) {
             super.tick();
         }
     }
@@ -62,27 +65,27 @@ public abstract class ToyBase extends Entity {
                 if (!player.getAbilities().mayBuild) {
                     return false;
                 }
-                Block.popResource(level, blockPosition(), getPickResult());
+                Block.popResource(level(), blockPosition(), getPickResult());
                 breakToy();
                 playSound(attackNoise, 1, getVoicePitch());
                 return true;
             } else if (source.getEntity() instanceof Prehistoric prehistoric) {
                 prehistoric.moodSystem.useToy(moodBonus);
                 playSound(attackNoise, 1, getVoicePitch());
-                if (!level.isClientSide) {
-                    gameEvent(GameEvent.ENTITY_DAMAGED, prehistoric);
+                if (!level().isClientSide) {
+                    gameEvent(GameEvent.ENTITY_DAMAGE, prehistoric);
                 }
                 return false;
-            } else if (source == DamageSource.CRAMMING || source.isFire()) {
-                Block.popResource(level, blockPosition(), getPickResult());
+            } else if (source == damageSources().cramming() || source.is(DamageTypeTags.IS_FIRE)) {
+                Block.popResource(level(), blockPosition(), getPickResult());
                 breakToy();
             }
         }
-        return source != DamageSource.OUT_OF_WORLD;
+        return source != damageSources().fellOutOfWorld();
     }
 
     protected void breakToy() {
-        gameEvent(GameEvent.ENTITY_KILLED);
+        gameEvent(GameEvent.ENTITY_DIE);
         discard();
     }
 
@@ -109,7 +112,7 @@ public abstract class ToyBase extends Entity {
     }
 
     @Override
-    public @NotNull Packet<?> getAddEntityPacket() {
-        return NetworkManager.createAddEntityPacket(this);
+    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity serverEntity) {
+        return new ClientboundAddEntityPacket(this, serverEntity);
     }
 }

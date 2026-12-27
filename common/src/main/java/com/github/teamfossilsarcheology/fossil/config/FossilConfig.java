@@ -1,24 +1,15 @@
 package com.github.teamfossilsarcheology.fossil.config;
 
 import dev.architectury.injectables.annotations.ExpectPlatform;
-import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.lang3.NotImplementedException;
 
 import java.util.Map;
 
 public class FossilConfig {
-    public static final String GENERATE_ACADEMY = "generateAcademy";
-    public static final String GENERATE_AZTEC_WEAPON_SHOPS = "generateAztecWeaponShops";
     public static final String GENERATE_HELL_SHIPS = "generateHellShips";
-    public static final String HELL_SHIP_SPACING = "hellShipSpacing";
-    public static final String HELL_SHIP_SEPARATION = "hellShipSeparation";
     public static final String GENERATE_MOAI = "generateMoai";
-    public static final String MOAI_RARITY = "moaiRarity";
-    public static final String GENERATE_TEMPLE = "generateTemple";
     public static final String GENERATE_FOSSILS = "generateFossils";
-    public static final String FOSSIL_ORE_RARITY = "fossilOreRarity";
     public static final String GENERATE_PERMAFROST = "generatePermafrost";
-    public static final String PERMAFROST_RARITY = "permafrostRarity";
     public static final String GENERATE_VOLCANIC_ROCK = "generateVolcanicRock";
     public static final String GENERATE_VOLCANO_BIOME = "generateVolcanoBiome";
     public static final String VOLCANO_BIOME_RARITY = "volcanoBiomeRarity";
@@ -75,26 +66,6 @@ public class FossilConfig {
     public static final String VERSION = "version";
     //Update when adding a new field, removing a field or changing the default value
     public static final int VERSION_VALUE = 5;
-
-    /**
-     * Maps hardcoded structure locations to a config option
-     */
-    public static boolean isStructurePoolEnabled(ResourceLocation field) {
-        switch (field.getPath()) {
-            case "aztec_weapon_shop" -> {
-                return isEnabled(GENERATE_AZTEC_WEAPON_SHOPS);
-            }
-            case "aztec_temple" -> {
-                return isEnabled(GENERATE_TEMPLE);
-            }
-            case "egyptian_academy" -> {
-                return isEnabled(GENERATE_ACADEMY);
-            }
-            default -> {
-                return true;
-            }
-        }
-    }
 
     @ExpectPlatform
     public static boolean isEnabled(String field) {

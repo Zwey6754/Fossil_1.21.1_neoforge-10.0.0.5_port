@@ -4,10 +4,14 @@ import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.util.Version;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -18,8 +22,8 @@ import java.util.Arrays;
 
 public class ModRecipes {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(FossilMod.MOD_ID,
-            Registry.RECIPE_SERIALIZER_REGISTRY);
-    public static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(FossilMod.MOD_ID, Registry.RECIPE_TYPE_REGISTRY);
+            Registries.RECIPE_SERIALIZER);
+    public static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(FossilMod.MOD_ID, Registries.RECIPE_TYPE);
 
     public static final RegistrySupplier<RecipeSerializer<AnalyzerRecipe>> ANALYZER_SERIALIZER = SERIALIZERS.register("analyzer",
             () -> AnalyzerRecipe.Serializer.INSTANCE);
@@ -47,23 +51,23 @@ public class ModRecipes {
     }
 
     @Nullable
-    public static SifterRecipe getSifterRecipeForItem(Container container, Level level) {
-        return level.getRecipeManager().getRecipeFor(SIFTER_TYPE.get(), container, level).orElse(null);
+    public static SifterRecipe getSifterRecipeForItem(RecipeInput container, Level level) {
+        return level.getRecipeManager().getRecipeFor(SIFTER_TYPE.get(), container, level).map(RecipeHolder::value).orElse(null);
     }
 
     @Nullable
-    public static AnalyzerRecipe getAnalyzerRecipeForItem(Container container, Level level) {
-        return level.getRecipeManager().getRecipeFor(ANALYZER_TYPE.get(), container, level).orElse(null);
+    public static AnalyzerRecipe getAnalyzerRecipeForItem(RecipeInput container, Level level) {
+        return level.getRecipeManager().getRecipeFor(ANALYZER_TYPE.get(), container, level).map(RecipeHolder::value).orElse(null);
     }
 
     @Nullable
     public static WorktableRecipe getWorktableRecipeForItem(WithFuelRecipe.ContainerWithAnyFuel container, Level level) {
-        return level.getRecipeManager().getRecipeFor(WORKTABLE_TYPE.get(), container, level).orElse(null);
+        return level.getRecipeManager().getRecipeFor(WORKTABLE_TYPE.get(), container, level).map(RecipeHolder::value).orElse(null);
     }
 
     @Nullable
     public static CultureVatRecipe getCultureVatRecipeForItem(WithFuelRecipe.ContainerWithAnyFuel container, Level level) {
-        return level.getRecipeManager().getRecipeFor(CULTURE_VAT_TYPE.get(), container, level).orElse(null);
+        return level.getRecipeManager().getRecipeFor(CULTURE_VAT_TYPE.get(), container, level).map(RecipeHolder::value).orElse(null);
     }
 
     public static int getFuelDuration(@Nullable Level level, RecipeType<MachineFuel> fuelType, ItemStack stack) {
@@ -71,7 +75,8 @@ public class ModRecipes {
             return 0;
         }
         int duration = 0;
-        for (MachineFuel recipe : level.getRecipeManager().getAllRecipesFor(fuelType)) {
+        for (RecipeHolder<MachineFuel> holder : level.getRecipeManager().getAllRecipesFor(fuelType)) {
+            MachineFuel recipe = holder.value();
             if (recipe.getDuration() > duration && recipe.getFuel().test(stack)) {
                 duration = recipe.getDuration();
             }
@@ -100,7 +105,7 @@ public class ModRecipes {
 
     public static Ingredient getAllFuels(RecipeManager recipeManager, RecipeType<MachineFuel> fuelType) {
         return Ingredient.of(recipeManager.getAllRecipesFor(fuelType).stream()
-                .flatMap(recipe -> Arrays.stream(recipe.getFuel().getItems())).toArray(ItemStack[]::new));
+                .flatMap(holder -> Arrays.stream(holder.value().getFuel().getItems())).toArray(ItemStack[]::new));
     }
 
     public static Ingredient getDisplayFuel(RecipeManager recipeManager, WithFuelRecipe recipe) {

@@ -3,6 +3,7 @@ package com.github.teamfossilsarcheology.fossil.entity;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -40,7 +41,7 @@ public class LaserPointEntity extends LivingEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!level.isClientSide()) {
+        if (!level().isClientSide()) {
             // making sure the entity didn't get abandoned somehow (maybe it could happen by the player dropping the laser pointer?)
             if (getOwner() == null || (this.tickCount - lastUpdateTick) > 10) {
                 this.discard();
@@ -75,7 +76,7 @@ public class LaserPointEntity extends LivingEntity {
 
     @Nullable
     public Player getOwner() {
-        if (this.ownerUUID != null && this.level instanceof ServerLevel serverLevel) {
+        if (ownerUUID != null && level() instanceof ServerLevel serverLevel) {
             return serverLevel.getServer().getPlayerList().getPlayer(this.ownerUUID);
         }
         return null;
@@ -83,7 +84,7 @@ public class LaserPointEntity extends LivingEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return !source.isBypassInvul();
+        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
     @Override
@@ -149,9 +150,4 @@ public class LaserPointEntity extends LivingEntity {
             compound.putUUID("Owner", this.ownerUUID);
         }
     }
-
-    //    @Override // not sure if this is needed?
-//    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-//        return new ClientboundAddEntityPacket(this);
-//    }
 }

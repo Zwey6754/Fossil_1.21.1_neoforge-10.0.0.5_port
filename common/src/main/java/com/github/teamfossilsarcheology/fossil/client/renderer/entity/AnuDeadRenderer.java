@@ -5,12 +5,13 @@ import com.github.teamfossilsarcheology.fossil.client.renderer.RendererFabricFix
 import com.github.teamfossilsarcheology.fossil.entity.AnuDead;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 
@@ -27,14 +28,14 @@ public class AnuDeadRenderer extends EntityRenderer<AnuDead> implements Renderer
         poseStack.pushPose();
         poseStack.translate(0, 0.125, 0.6);
         poseStack.scale(-1, -1, 1);
-        poseStack.mulPose(Vector3f.XP.rotationDegrees(-90));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         VertexConsumer vertexConsumer = buffer.getBuffer(model.renderType(getTextureLocation(entity)));
         int m = LivingEntityRenderer.getOverlayCoords(entity, 0);
         if (entity.tickCount > 40) {
             float alpha = (float) Math.max(0.05, 1 - (entity.tickCount + 25) / 63f * 0.01f);
-            model.renderToBuffer(poseStack, vertexConsumer, packedLight, m, 1, 1, 1, alpha);
+            model.renderToBuffer(poseStack, vertexConsumer, packedLight, m, FastColor.ARGB32.colorFromFloat(alpha, 1, 1, 1));
         } else {
-            model.renderToBuffer(poseStack, vertexConsumer, packedLight, m, 1, 1, 1, 1);
+            model.renderToBuffer(poseStack, vertexConsumer, packedLight, m, FastColor.ARGB32.colorFromFloat(1, 1, 1, 1));
         }
         poseStack.popPose();
     }

@@ -4,7 +4,7 @@ import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.entity.ToyBall;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -22,7 +22,7 @@ public class ToyBallModel extends EntityModel<ToyBall> {
 
     private final ModelPart model;
     private float rotationX;
-    private float[] rgb;
+    private int colour;
 
     public ToyBallModel(ModelPart root) {
         model = root;
@@ -40,16 +40,17 @@ public class ToyBallModel extends EntityModel<ToyBall> {
     @Override
     public void setupAnim(ToyBall entity, float partialTick, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         rotationX = headPitch;
-        rgb = entity.getColor().getTextureDiffuseColors();
+        //getTextureDiffuseColor() returns a packed ARGB int; force full alpha
+        colour = 0xFF000000 | (entity.getColor().getTextureDiffuseColor() & 0x00FFFFFF);
     }
 
     @Override
-    public void renderToBuffer(PoseStack stack, VertexConsumer buffer, int packedLight, int packedOverlay, float r, float g, float b, float alpha) {
+    public void renderToBuffer(PoseStack stack, VertexConsumer buffer, int packedLight, int packedOverlay, int colour) {
         stack.pushPose();
         stack.translate(0, 1.25, 0);
-        stack.mulPose(Vector3f.XP.rotationDegrees(rotationX));
+        stack.mulPose(Axis.XP.rotationDegrees(rotationX));
         stack.translate(0, -1.25, 0);
-        model.render(stack, buffer, packedLight, packedOverlay, rgb[0], rgb[1], rgb[2], alpha);
+        model.render(stack, buffer, packedLight, packedOverlay, this.colour);
         stack.popPose();
     }
 }

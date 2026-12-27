@@ -6,8 +6,8 @@ import com.github.teamfossilsarcheology.fossil.recipe.ModRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -26,11 +26,11 @@ public class AnalyzerBlockEntity extends EnergyContainerBlockEntity {
     }
 
     private boolean isAnalyzable(ItemStack itemStack) {
-        return ModRecipes.getAnalyzerRecipeForItem(new SimpleContainer(itemStack), level) != null;
+        return ModRecipes.getAnalyzerRecipeForItem(new SingleRecipeInput(itemStack), level) != null;
     }
 
     private AnalyzerRecipe getRecipe(ItemStack input) {
-        return findRecipe(ModRecipes.ANALYZER_TYPE.get(), new SimpleContainer(input));
+        return findRecipe(ModRecipes.ANALYZER_TYPE.get(), new SingleRecipeInput(input));
     }
 
     public int timeToSmelt(ItemStack input) {
@@ -63,7 +63,7 @@ public class AnalyzerBlockEntity extends EnergyContainerBlockEntity {
             if (recipe == null) {
                 return;
             }
-            ItemStack output = recipe.assemble(this).copy();
+            ItemStack output = recipe.getWeightedResult(level.random);
             if (output.getCount() > 1) {
                 output.setCount(1 + level.random.nextInt(output.getCount()));
             }
@@ -75,7 +75,7 @@ public class AnalyzerBlockEntity extends EnergyContainerBlockEntity {
 
     @Override
     protected @NotNull Component getDefaultName() {
-        return new TranslatableComponent("container.fossil.analyzer");
+        return Component.translatable("container.fossil.analyzer");
     }
 
     @Override

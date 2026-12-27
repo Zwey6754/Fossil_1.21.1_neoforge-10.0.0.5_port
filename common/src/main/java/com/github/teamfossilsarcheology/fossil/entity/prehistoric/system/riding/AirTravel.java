@@ -67,7 +67,7 @@ public class AirTravel {
         } else if (rider instanceof Player) {
             dino.setDeltaMovement(Vec3.ZERO);
         }
-        dino.calculateEntityAnimation(dino, true);
+        dino.calculateEntityAnimation(true);
     }
 
     private static Vec3 preventDiving(PrehistoricFlying dino, Vec3 moveDelta) {
@@ -76,11 +76,11 @@ public class AirTravel {
         }
         double bottom = Math.min(dino.getBoundingBox().minY, dino.getY());
         Vec3 start = new Vec3(dino.getX(), bottom, dino.getZ());
-        BlockHitResult hit = dino.level.clip(new ClipContext(start, start.add(moveDelta), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, dino));
+        BlockHitResult hit = dino.level().clip(new ClipContext(start, start.add(moveDelta), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, dino));
         if (hit.getType() == HitResult.Type.MISS) {
             return moveDelta;
         }
-        FluidState fluid = dino.level.getFluidState(hit.getBlockPos());
+        FluidState fluid = dino.level().getFluidState(hit.getBlockPos());
         if (fluid.isEmpty()) {
             return moveDelta;
         }
@@ -239,7 +239,7 @@ public class AirTravel {
         double legHeight = Math.max(0, dino.getBoundingBox().minY - dino.getY());
         Vec3 start = new Vec3(dino.getX(), dino.getY() + legHeight, dino.getZ());
         Vec3 end = start.add(0, -maxDistance - legHeight, 0);
-        HitResult hit = dino.level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, dino));
+        HitResult hit = dino.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, dino));
         return hit.getType() == HitResult.Type.MISS ? Double.MAX_VALUE : Math.max(0, start.y - hit.getLocation().y - legHeight);
     }
 }

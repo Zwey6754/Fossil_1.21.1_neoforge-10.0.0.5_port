@@ -1,0 +1,10 @@
+{
+  "type": "fossil:culture_vat",
+  "input": {
+    "item": "fossil:quetzalcoatlus_dna"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:egg_item_quetzalcoatlus"
+  }
+}

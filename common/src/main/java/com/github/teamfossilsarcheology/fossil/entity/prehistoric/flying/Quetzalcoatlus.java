@@ -40,14 +40,14 @@ public class Quetzalcoatlus extends PrehistoricFlying {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.FALL_FLYING) {
-            return super.getDimensions(poseIn).scale(1.8f, 0.2f);
+            return super.getDefaultDimensions(poseIn).scale(1.8f, 0.2f);
         }
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1.8f, 0.3f);
+            return super.getDefaultDimensions(poseIn).scale(1.8f, 0.3f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -58,14 +58,9 @@ public class Quetzalcoatlus extends PrehistoricFlying {
     @Override
     public float getBoundingBoxYOffset(Pose pose) {
         if (pose == Pose.FALL_FLYING) {
-            return super.getDimensions(Pose.STANDING).height * 0.725f;
+            return getDimensions(Pose.STANDING).height() * 0.725f;
         }
         return 0;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return super.getStandingEyeHeight(pose, dimensions) + getBoundingBoxYOffset(pose);
     }
 
     @Override
@@ -86,29 +81,29 @@ public class Quetzalcoatlus extends PrehistoricFlying {
             super.move(type, movement);
             return;
         }
-        double halfWidth = getDimensions(Pose.STANDING).width / 2;
+        double halfWidth = getDimensions(Pose.STANDING).width() / 2;
         AABB legBox = new AABB(getX() - halfWidth, getY(), getZ() - halfWidth, getX() + halfWidth, box.minY, getZ() + halfWidth);
         AABB stuckLegBox = legBox.deflate(1.0E-7);
-        if (!level.noCollision(this, stuckLegBox)) {
+        if (!level().noCollision(this, stuckLegBox)) {
             //"Legs" are stuck in a block. Descending would sink the mob into it, so instead lift it on top of the block to let it land there
             double top = getY();
-            for (VoxelShape shape : level.getBlockCollisions(this, stuckLegBox)) {
+            for (VoxelShape shape : level().getBlockCollisions(this, stuckLegBox)) {
                 top = Math.max(top, Math.min(shape.max(Direction.Axis.Y), box.minY));
             }
             double needed = top - getY();
             Vec3 lift = new Vec3(0, Math.min(needed, MAX_LEG_LIFT_PER_TICK), 0);
-            double allowedLift = collideBoundingBox(this, lift, box, level, level.getEntityCollisions(this, box.expandTowards(lift))).y;
+            double allowedLift = collideBoundingBox(this, lift, box, level(), level().getEntityCollisions(this, box.expandTowards(lift))).y;
             super.move(type, new Vec3(movement.x, allowedLift, movement.z));
             setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
             if (needed > 0 && allowedLift >= needed - 1.0E-7) {
                 verticalCollision = true;
                 verticalCollisionBelow = true;
-                onGround = true;
+                setOnGround(true);
             }
             return;
         }
         Vec3 legMovement = new Vec3(0, movement.y, 0);
-        double allowedY = collideBoundingBox(this, legMovement, legBox, level, level.getEntityCollisions(this, legBox.expandTowards(legMovement))).y;
+        double allowedY = collideBoundingBox(this, legMovement, legBox, level(), level().getEntityCollisions(this, legBox.expandTowards(legMovement))).y;
         if (allowedY == movement.y) {
             super.move(type, movement);
             return;
@@ -116,7 +111,7 @@ public class Quetzalcoatlus extends PrehistoricFlying {
         super.move(type, new Vec3(movement.x, allowedY, movement.z));
         verticalCollision = true;
         verticalCollisionBelow = true;
-        onGround = true;
+        setOnGround(true);
         setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
     }
 
@@ -150,6 +145,6 @@ public class Quetzalcoatlus extends PrehistoricFlying {
 
     @Override
     public void playFlapSound() {
-        level.playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 5, 0.8f + random.nextFloat() * 0.3f, false);
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 5, 0.8f + random.nextFloat() * 0.3f, false);
     }
 }

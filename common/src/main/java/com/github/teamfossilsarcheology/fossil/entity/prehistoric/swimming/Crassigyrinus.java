@@ -33,11 +33,6 @@ public class Crassigyrinus extends PrehistoricSwimmingBucketable {
         return PrehistoricEntityInfo.CRASSIGYRINUS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.25f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

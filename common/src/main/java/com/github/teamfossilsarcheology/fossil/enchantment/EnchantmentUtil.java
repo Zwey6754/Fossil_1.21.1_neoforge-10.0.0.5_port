@@ -1,15 +1,18 @@
 package com.github.teamfossilsarcheology.fossil.enchantment;
 
 import com.github.teamfossilsarcheology.fossil.tags.ModItemTags;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,12 +37,21 @@ public class EnchantmentUtil {
         return foundItem ? maxLevel + 1 : maxLevel;
     }
 
+    private static Map<Enchantment, Integer> getEnchantments(ItemStack stack) {
+        Map<Enchantment, Integer> result = new HashMap<>();
+        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        for (var entry : enchantments.entrySet()) {
+            result.put(entry.getKey().value(), entry.getIntValue());
+        }
+        return result;
+    }
+
     public static void increaseMaxLevelForAnvil(Container inputSlots, Map<Enchantment, Integer> map, ItemStack stack) {
         if (stack.is(ModItemTags.EXTRA_ENCHANT_LEVELS)) {
             ItemStack left = inputSlots.getItem(0);
             ItemStack right = inputSlots.getItem(1);
-            Map<Enchantment, Integer> leftEnchantments = EnchantmentHelper.getEnchantments(left);
-            Map<Enchantment, Integer> rightEnchanments = EnchantmentHelper.getEnchantments(right);
+            Map<Enchantment, Integer> leftEnchantments = getEnchantments(left);
+            Map<Enchantment, Integer> rightEnchanments = getEnchantments(right);
             for (Map.Entry<Enchantment, Integer> entry : map.entrySet()) {
                 Enchantment enchantment = entry.getKey();
                 int leftLevel = leftEnchantments.getOrDefault(enchantment, 0);
@@ -56,11 +68,12 @@ public class EnchantmentUtil {
         }
     }
 
-    public static void increaseMaxLevelForTable(int level, ItemStack stack, List<EnchantmentInstance> list, Enchantment enchantment) {
-        if (enchantment.getMaxLevel() > 1 && stack.is(ModItemTags.EXTRA_ENCHANT_LEVELS)) {
-            int i = enchantment.getMaxLevel() + 1;
+    public static void increaseMaxLevelForTable(int level, ItemStack stack, List<EnchantmentInstance> list, Holder<Enchantment> enchantment) {
+        Enchantment value = enchantment.value();
+        if (value.getMaxLevel() > 1 && stack.is(ModItemTags.EXTRA_ENCHANT_LEVELS)) {
+            int i = value.getMaxLevel() + 1;
 
-            if (level >= enchantment.getMinCost(i) && level <= enchantment.getMaxCost(i)) {
+            if (level >= value.getMinCost(i) && level <= value.getMaxCost(i)) {
                 list.add(new EnchantmentInstance(enchantment, i));
             }
         }

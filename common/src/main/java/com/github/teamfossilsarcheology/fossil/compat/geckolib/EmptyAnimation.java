@@ -1,28 +1,24 @@
 package com.github.teamfossilsarcheology.fossil.compat.geckolib;
 
-import software.bernie.geckolib3.core.builder.Animation;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-
-import java.util.List;
-
-import static software.bernie.geckolib3.core.builder.ILoopType.EDefaultLoopTypes.LOOP;
+import com.github.teamfossilsarcheology.fossil.client.model.AdditiveAnimationModel;
+import software.bernie.geckolib.animation.Animation;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.keyframe.BoneAnimation;
+import software.bernie.geckolib.animation.keyframe.event.data.CustomInstructionKeyframeData;
+import software.bernie.geckolib.animation.keyframe.event.data.ParticleKeyframeData;
+import software.bernie.geckolib.animation.keyframe.event.data.SoundKeyframeData;
 
 /**
- * An animation without any bones that is available in every animation file. Used to fade out a controller instead of stopping it, because a stopped controller
- * instantly drops its contribution to the bones
+ * An animation without any bones that is available to every {@link AdditiveAnimationModel}. Used to fade out a controller instead of stopping it, because a
+ * stopped controller instantly drops its contribution to the bones
  *
  * @see AnimationControllerOverride#addPreviousBonesToTransition
  */
 public final class EmptyAnimation {
     public static final String NAME = "fossil:empty";
-    public static final Animation ANIMATION = new Animation();
-    public static final AnimationBuilder BUILDER = new AnimationBuilder().addAnimation(NAME, LOOP);
-
-    static {
-        ANIMATION.animationName = NAME;
-        ANIMATION.animationLength = 20;
-        ANIMATION.boneAnimations = List.of();
-    }
+    public static final Animation ANIMATION = new Animation(NAME, 20, Animation.LoopType.LOOP, new BoneAnimation[0],
+            new Animation.Keyframes(new SoundKeyframeData[0], new ParticleKeyframeData[0], new CustomInstructionKeyframeData[0]));
+    public static final RawAnimation RAW_ANIMATION = RawAnimation.begin().thenLoop(NAME);
 
     private EmptyAnimation() {
     }

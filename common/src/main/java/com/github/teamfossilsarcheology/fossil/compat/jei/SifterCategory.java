@@ -5,7 +5,6 @@ import com.github.teamfossilsarcheology.fossil.recipe.SifterRecipe;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import org.jetbrains.annotations.NotNull;
 
 public class SifterCategory extends MultiOutputCategory<SifterRecipe> {
@@ -15,16 +14,11 @@ public class SifterCategory extends MultiOutputCategory<SifterRecipe> {
 
     @Override
     public @NotNull Component getTitle() {
-        return new TranslatableComponent("emi.category.fossil.sifter");
+        return Component.translatable("emi.category.fossil.sifter");
     }
 
     @Override
     public @NotNull RecipeType<SifterRecipe> getRecipeType() {
         return FossilJEIPlugin.SIFTER;
-    }
-
-    @Override
-    public Class<? extends SifterRecipe> getRecipeClass() {
-        return SifterRecipe.class;
     }
 }

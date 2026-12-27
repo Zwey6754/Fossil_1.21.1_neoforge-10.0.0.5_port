@@ -9,9 +9,8 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.Random;
 
 import static com.github.teamfossilsarcheology.fossil.entity.prehistoric.swimming.Meganeura.*;
 
@@ -72,7 +71,7 @@ public class MeganeuraAttachSystem extends AISystem {
             mob.setXRot(0);
             mob.yBodyRot = 0;
             mob.yHeadRot = 0;
-            if (!mob.level.getBlockState(targetBlockPos).isFaceSturdy(mob.level, targetBlockPos, getAttachmentFace())) {
+            if (!mob.level().getBlockState(targetBlockPos).isFaceSturdy(mob.level(), targetBlockPos, getAttachmentFace())) {
                 stopAttaching();
             }
             if (isAttached()) {
@@ -121,10 +120,10 @@ public class MeganeuraAttachSystem extends AISystem {
         double rad = mob.getBbWidth() / 2;
         //Offset perpendicular to face
         Vec3 pos = Vec3.atCenterOf(attachBlockPos).add((0.5 + rad) * attachFace.getStepX(), 0, (0.5 + rad) * attachFace.getStepZ());
-        Random random = mob.getRandom();
+        RandomSource random = mob.getRandom();
         //Offset parallel to face while staying inside block bounds
-        double randomOffset = (random.nextDouble(2) - 1) * (0.5 - rad - Mth.EPSILON);
-        pos = pos.add(attachFace.getClockWise().getStepX() * randomOffset, (random.nextFloat(2) - 1) * 0.3f, attachFace.getClockWise().getStepZ() * randomOffset);
+        double randomOffset = (random.nextDouble() * 2 - 1) * (0.5 - rad - Mth.EPSILON);
+        pos = pos.add(attachFace.getClockWise().getStepX() * randomOffset, (random.nextFloat() * 2 - 1) * 0.3f, attachFace.getClockWise().getStepZ() * randomOffset);
         setAttachTarget(attachBlockPos, attachFace, pos);
     }
 
@@ -139,7 +138,7 @@ public class MeganeuraAttachSystem extends AISystem {
      * Finishes the approach. Syncs the attached state to the client
      */
     public void startAttaching() {
-        if (!mob.level.noCollision(mob, mob.getBoundingBox().move(targetLocation.x - mob.getX(), 0, targetLocation.z - mob.getZ()))) {
+        if (!mob.level().noCollision(mob, mob.getBoundingBox().move(targetLocation.x - mob.getX(), 0, targetLocation.z - mob.getZ()))) {
             //setPos ignores collisions. Abort instead of moving the mob into a block
             stopAttaching();
             return;
@@ -245,7 +244,8 @@ public class MeganeuraAttachSystem extends AISystem {
         setAttached(tag.getBoolean("Attached"));
         setAttachmentPos(new Vec3(tag.getDouble("AttachX"), tag.getDouble("AttachY"), tag.getDouble("AttachZ")));
         if (tag.contains("AttachPos")) {
-            targetBlockPos = NbtUtils.readBlockPos(tag.getCompound("AttachPos"));
+            //1.21.1: NbtUtils.readBlockPos now takes (tag, key) and returns Optional<BlockPos>.
+            targetBlockPos = NbtUtils.readBlockPos(tag, "AttachPos").orElse(null);
         }
         if (attachStarted() && (!isAttached() || targetBlockPos == null)) {
             stopAttaching(attachCooldown);

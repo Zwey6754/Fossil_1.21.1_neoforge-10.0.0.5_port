@@ -32,11 +32,6 @@ public class Postosuchus extends Prehistoric {
         return 2;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.8f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

@@ -2,8 +2,9 @@ package com.github.teamfossilsarcheology.fossil.network.debug;
 
 import com.github.teamfossilsarcheology.fossil.entity.animation.AnimationCategory;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricAnimatable;
+import com.github.teamfossilsarcheology.fossil.util.Version;
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
@@ -15,14 +16,14 @@ public class C2SForceAnimationMessage {
     private final int entityId;
     private final String animation;
     private final double speed;
-    private final double transitionLength;
+    private final int transitionLength;
     private final boolean loop;
 
     private C2SForceAnimationMessage(FriendlyByteBuf buf) {
-        this(buf.readUtf(), buf.readInt(), buf.readUtf(), buf.readDouble(), buf.readDouble(), buf.readBoolean());
+        this(buf.readUtf(), buf.readInt(), buf.readUtf(), buf.readDouble(), buf.readInt(), buf.readBoolean());
     }
 
-    public C2SForceAnimationMessage(String controller, int entityId, String animation, double speed, double transitionLength, boolean loop) {
+    public C2SForceAnimationMessage(String controller, int entityId, String animation, double speed, int transitionLength, boolean loop) {
         this.controller = controller;
         this.entityId = entityId;
         this.animation = animation;
@@ -36,7 +37,7 @@ public class C2SForceAnimationMessage {
         buf.writeInt(entityId);
         buf.writeUtf(animation);
         buf.writeDouble(speed);
-        buf.writeDouble(transitionLength);
+        buf.writeInt(transitionLength);
         buf.writeBoolean(loop);
     }
 
@@ -45,14 +46,14 @@ public class C2SForceAnimationMessage {
             if (!MessageHandler.canUseDebug(contextSupplier.get().getPlayer())) {
                 return;
             }
-            Entity entity = contextSupplier.get().getPlayer().level.getEntity(entityId);
+            Entity entity = contextSupplier.get().getPlayer().level().getEntity(entityId);
             if (entity instanceof PrehistoricAnimatable<?> animatable) {
                 animatable.getAnimationLogic().forceAnimation(controller, animatable.getAllAnimations().get(animation), AnimationCategory.IDLE, speed, transitionLength, loop);
             }
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(C2SForceAnimationMessage.class, C2SForceAnimationMessage::write, C2SForceAnimationMessage::new, C2SForceAnimationMessage::apply);
     }
 }

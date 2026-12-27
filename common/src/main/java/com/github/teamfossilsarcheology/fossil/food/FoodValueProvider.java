@@ -1,13 +1,13 @@
 package com.github.teamfossilsarcheology.fossil.food;
 
 import com.github.teamfossilsarcheology.fossil.FossilMod;
-import com.google.gson.*;
-import com.mojang.logging.LogUtils;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.core.Registry;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
-import net.minecraft.data.HashCache;
+import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -15,13 +15,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import org.slf4j.Logger;
+import org.jetbrains.annotations.NotNull;
 
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
@@ -30,22 +28,18 @@ import java.util.function.Consumer;
  * {@code file("vanilla", VanillaFoodProvider::bootstrap);}
  */
 public abstract class FoodValueProvider implements DataProvider {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    protected final DataGenerator generator;
-    protected final boolean keepOldFiles;
+    protected final PackOutput output;
     private final Path basePath;
     private final Map<String, FoodFile> files = new LinkedHashMap<>();
     private FoodFile current;
 
-    protected FoodValueProvider(DataGenerator generator, boolean keepOldFiles) {
-        this(generator, FossilMod.MOD_ID, keepOldFiles);
+    protected FoodValueProvider(PackOutput output) {
+        this(output, FossilMod.MOD_ID);
     }
 
-    protected FoodValueProvider(DataGenerator generator, String namespace, boolean keepOldFiles) {
-        this.generator = generator;
-        this.keepOldFiles = keepOldFiles;
-        this.basePath = generator.getOutputFolder().resolve("data/" + namespace + "/" + FoodMappingsManager.DIRECTORY);
+    protected FoodValueProvider(PackOutput output, String namespace) {
+        this.output = output;
+        this.basePath = output.getOutputFolder().resolve("data/" + namespace + "/" + FoodMappingsManager.DIRECTORY);
     }
 
     private Path getPath(String name) {
@@ -53,46 +47,19 @@ public abstract class FoodValueProvider implements DataProvider {
     }
 
     @Override
-    public void run(HashCache cache) throws IOException {
+    public @NotNull CompletableFuture<?> run(CachedOutput output) {
         files.clear();
         buildFoodValues();
-        if (keepOldFiles) {
-            cache.oldCache.entrySet().stream().filter(entry -> entry.getKey().startsWith(basePath)).forEach(entry -> cache.putNew(entry.getKey(), entry.getValue()));
-        }
-        for (FoodFile file : files.values()) {
-            Path path = getPath(file.name);
+        List<CompletableFuture<?>> list = new ArrayList<>();
+        files.forEach((type, file) -> {
             if (file.isEmpty()) {
-                LOGGER.warn("Food file {} is empty and was not written", file.name);
-                continue;
+                FossilMod.LOGGER.warn("Food file {} is empty and was not written", file.name);
+                return;
             }
-            try {
-                String jsonString = GSON.toJson(sortKeys(file.serializeToJson()));
-                String hash = SHA1.hashUnencodedChars(jsonString).toString();
-                if (!Objects.equals(cache.getHash(path), hash) || !Files.exists(path)) {
-                    Files.createDirectories(path.getParent());
-                    try (BufferedWriter bufferedWriter = Files.newBufferedWriter(path)) {
-                        bufferedWriter.write(jsonString);
-                    }
-                }
-                cache.putNew(path, hash);
-            } catch (IOException e) {
-                LOGGER.error("Couldn't save food values to {}", path, e);
-            }
-        }
-    }
-
-    private static JsonElement sortKeys(JsonElement element) {
-        if (element.isJsonObject()) {
-            JsonObject sorted = new JsonObject();
-            element.getAsJsonObject().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> sorted.add(entry.getKey(), sortKeys(entry.getValue())));
-            return sorted;
-        }
-        if (element.isJsonArray()) {
-            JsonArray sorted = new JsonArray();
-            element.getAsJsonArray().forEach(child -> sorted.add(sortKeys(child)));
-            return sorted;
-        }
-        return element;
+            JsonObject jsonobject = file.serializeToJson();
+            list.add(DataProvider.saveStable(output, jsonobject, getPath(type)));
+        });
+        return CompletableFuture.allOf(list.toArray(CompletableFuture[]::new));
     }
 
     protected abstract void buildFoodValues();
@@ -275,7 +242,7 @@ public abstract class FoodValueProvider implements DataProvider {
          */
         public void item(Item item, int nutrition, int multiplier) {
             if (item != Items.AIR) {
-                item(Registry.ITEM.getKey(item.asItem()), nutrition, multiplier);
+                item(BuiltInRegistries.ITEM.getKey(item.asItem()), nutrition, multiplier);
             }
         }
 
@@ -291,7 +258,7 @@ public abstract class FoodValueProvider implements DataProvider {
          */
         public void block(Block block, int nutrition) {
             if (block != Blocks.AIR) {
-                block(Registry.BLOCK.getKey(block), nutrition);
+                block(BuiltInRegistries.BLOCK.getKey(block), nutrition);
             }
         }
 
@@ -327,7 +294,7 @@ public abstract class FoodValueProvider implements DataProvider {
          * Adds the given entity to the list with the given value
          */
         public void entity(EntityType<?> entityType, int value) {
-            entity(Registry.ENTITY_TYPE.getKey(entityType), value);
+            entity(BuiltInRegistries.ENTITY_TYPE.getKey(entityType), value);
         }
 
         /**

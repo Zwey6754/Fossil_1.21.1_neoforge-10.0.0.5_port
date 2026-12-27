@@ -5,11 +5,11 @@ import com.github.teamfossilsarcheology.fossil.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -38,8 +38,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class FriendlyPiglin extends TamableAnimal {
-    public static final Component HAS_KILLED = new TranslatableComponent("entity.fossil.friendly_piglin.kill");
-    public static final Component WAS_SUMMONED = new TranslatableComponent("entity.fossil.friendly_piglin.summon");
+    public static final Component HAS_KILLED = Component.translatable("entity.fossil.friendly_piglin.kill");
+    public static final Component WAS_SUMMONED = Component.translatable("entity.fossil.friendly_piglin.summon");
 
     public FriendlyPiglin(EntityType<? extends TamableAnimal> entityType, Level level) {
         super(entityType, level);
@@ -52,10 +52,16 @@ public class FriendlyPiglin extends TamableAnimal {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
-                                        @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag) {
+                                        @Nullable SpawnGroupData spawnData) {
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(isTame() ? 24 : 20);
-        populateDefaultEquipmentSlots(difficulty);
-        return super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
+        populateDefaultEquipmentSlots(level.getRandom(), difficulty);
+        return super.finalizeSpawn(level, difficulty, reason, spawnData);
+    }
+
+    @Override
+    public boolean isFood(@NotNull ItemStack stack) {
+        //1.21.1: Animal#isFood is abstract now; FriendlyPiglin isn't breedable via food.
+        return false;
     }
 
     @Override
@@ -64,7 +70,7 @@ public class FriendlyPiglin extends TamableAnimal {
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true));
-        goalSelector.addGoal(4, new FollowOwnerGoal(this, 1, 10, 2, false));
+        goalSelector.addGoal(4, new FollowOwnerGoal(this, 1, 10, 2));
         goalSelector.addGoal(5, new RandomStrollGoal(this, 1));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -73,18 +79,16 @@ public class FriendlyPiglin extends TamableAnimal {
         targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.UNDEAD;
-    }
+    // PORT TODO (Phase 4): vanilla MobType removed in 1.21.1. Restore "undead" behavior by adding
+    // this entity to the minecraft:undead entity_type tag via datapack.
 
     @Override
     public void aiStep() {
         updateSwingTime();
-        if (level.getBrightness(blockPosition()) > 0.5F) {
+        if (getLightLevelDependentMagicValue() > 0.5F) {
             noActionTime += 2;
         }
-        if (!level.isClientSide) {
+        if (!level().isClientSide) {
             if (getOwner() instanceof ServerPlayer owner && owner.distanceTo(this) < 30 && playerWearingFullScarabArmor(owner)) {
                 if (!hasEffect(MobEffects.REGENERATION)) {
                     ModTriggers.FRIENDLY_PIGLIN_TRIGGER.trigger(owner, false);
@@ -113,9 +117,12 @@ public class FriendlyPiglin extends TamableAnimal {
     }
 
     @Override
-    public void killed(ServerLevel level, LivingEntity killedEntity) {
-        super.killed(level, killedEntity);
-        sendMessageToOwner(HAS_KILLED);
+    public boolean killedEntity(ServerLevel level, LivingEntity killedEntity) {
+        boolean bl = super.killedEntity(level, killedEntity);
+        if (bl) {
+            sendMessageToOwner(HAS_KILLED);
+        }
+        return bl;
     }
 
     public void sendMessageToOwner(Component component) {
@@ -130,7 +137,7 @@ public class FriendlyPiglin extends TamableAnimal {
             return false;
         }
         Entity trueSource = source.getEntity();
-        if (!level.isClientSide) {
+        if (!level().isClientSide) {
             setOrderedToSit(false);
         }
         if (trueSource != null && !(trueSource instanceof Player) && !(trueSource instanceof AbstractArrow)) {
@@ -143,9 +150,9 @@ public class FriendlyPiglin extends TamableAnimal {
     public boolean doHurtTarget(Entity target) {
         boolean hurtTarget = super.doHurtTarget(target);
         if (hurtTarget) {
-            float f = level.getCurrentDifficultyAt(blockPosition()).getEffectiveDifficulty();
+            float f = level().getCurrentDifficultyAt(blockPosition()).getEffectiveDifficulty();
             if (getItemInHand(isLeftHanded() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND).isEmpty() && isOnFire() && random.nextFloat() < f * 0.3f) {
-                target.setSecondsOnFire(2 * (int) f);
+                target.igniteForSeconds(2 * (int) f);
             }
             swing(isLeftHanded() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         }
@@ -194,7 +201,7 @@ public class FriendlyPiglin extends TamableAnimal {
 
     @Override
     public @NotNull InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (level.isClientSide) {
+        if (level().isClientSide) {
             return (isOwnedBy(player) || isTame()) ? InteractionResult.CONSUME : InteractionResult.PASS;
         }
         if (isTame()) {
@@ -202,7 +209,7 @@ public class FriendlyPiglin extends TamableAnimal {
             if (stack.is(Items.GOLD_NUGGET) && getHealth() < getMaxHealth()) {
                 usePlayerItem(player, hand, stack);
                 heal(2);
-                gameEvent(GameEvent.MOB_INTERACT, eyeBlockPosition());
+                gameEvent(GameEvent.ENTITY_INTERACT, player);
                 return InteractionResult.SUCCESS;
             }
             if (isOwnedBy(player)) {
@@ -217,7 +224,7 @@ public class FriendlyPiglin extends TamableAnimal {
     }
 
     @Override
-    protected void populateDefaultEquipmentSlots(DifficultyInstance difficulty) {
+    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
     }
 

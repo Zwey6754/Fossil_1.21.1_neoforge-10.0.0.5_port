@@ -1,0 +1,10 @@
+{
+  "type": "fossil:culture_vat",
+  "input": {
+    "item": "fossil:tropical_fish_dna"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:egg_item_tropical_fish"
+  }
+}

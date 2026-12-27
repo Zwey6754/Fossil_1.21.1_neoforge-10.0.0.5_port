@@ -109,7 +109,7 @@ public abstract class CacheMoveToBlockGoal extends Goal {
      */
     @Override
     public boolean canContinueToUse() {
-        return tryTicks >= -STAY_TICKS && tryTicks < GIVE_UP_TICKS && isValidTarget(entity.level, getMoveToTarget());
+        return tryTicks >= -STAY_TICKS && tryTicks < GIVE_UP_TICKS && isValidTarget(entity.level(), getMoveToTarget());
     }
 
     @Override
@@ -242,7 +242,7 @@ public abstract class CacheMoveToBlockGoal extends Goal {
      */
     protected boolean findNearestBlock() {
         BlockPos pos = entity.blockPosition();
-        Level level = entity.level;
+        Level level = entity.level();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         int sX = pos.getX();
         int sY = pos.getY();
@@ -299,6 +299,6 @@ public abstract class CacheMoveToBlockGoal extends Goal {
 
     protected void setTargetPos(BlockPos targetPos) {
         this.targetPos = targetPos;
-        this.targetBlock = entity.level.getBlockState(targetPos).getBlock();
+        this.targetBlock = entity.level().getBlockState(targetPos).getBlock();
     }
 }

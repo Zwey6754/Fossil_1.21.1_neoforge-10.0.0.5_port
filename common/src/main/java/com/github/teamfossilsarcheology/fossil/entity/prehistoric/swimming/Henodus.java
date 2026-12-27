@@ -33,11 +33,6 @@ public class Henodus extends PrehistoricSwimmingBucketable {
         return PrehistoricEntityInfo.HENODUS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.15f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

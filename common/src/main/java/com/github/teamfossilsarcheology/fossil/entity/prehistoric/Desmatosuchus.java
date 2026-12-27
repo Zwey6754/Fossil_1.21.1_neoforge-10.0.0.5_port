@@ -19,11 +19,11 @@ public class Desmatosuchus extends Prehistoric {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1, 0.65f);
+            return super.getDefaultDimensions(poseIn).scale(1, 0.65f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -34,11 +34,6 @@ public class Desmatosuchus extends Prehistoric {
     @Override
     public PrehistoricEntityInfo info() {
         return PrehistoricEntityInfo.DESMATOSUCHUS;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.8f;
     }
 
     @Override

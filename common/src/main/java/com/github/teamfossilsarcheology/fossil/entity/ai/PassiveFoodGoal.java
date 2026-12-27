@@ -25,8 +25,8 @@ public class PassiveFoodGoal extends MoveToFoodGoal {
         if (entity.data().diet() != Diet.PASSIVE || entity.getHunger() >= entity.getMaxHunger()) {
             return false;
         }
-        if (entity.isOnGround()) {
-            BlockState state = entity.level.getBlockState(entity.blockPosition().below());
+        if (entity.onGround()) {
+            BlockState state = entity.level().getBlockState(entity.blockPosition().below());
             return state.is(BlockTags.SAND) || state.is(BlockTags.DIRT);
         }
         return entity.isInWater() && entity.data().ai().moving() == PrehistoricEntityInfoAI.Moving.AQUATIC;
@@ -39,11 +39,11 @@ public class PassiveFoodGoal extends MoveToFoodGoal {
             entity.feed(1);
         }
         entity.heal(0.1f);
-        if (entity.level.getGameTime() > animEndTick) {
+        if (entity.level().getGameTime() > animEndTick) {
             AnimationInfo animationInfo = entity.nextEatingAnimation();
             entity.getAnimationLogic().triggerAnimation(AnimationLogic.EAT_CTRL, animationInfo, AnimationCategory.EAT);
-            animEndTick = (long) (entity.level.getGameTime() + animationInfo.animation.animationLength);
-            entity.gameEvent(GameEvent.EAT, entity.eyeBlockPosition());
+            animEndTick = (long) (entity.level().getGameTime() + animationInfo.animation.length());
+            entity.gameEvent(GameEvent.EAT);
         }
     }
 

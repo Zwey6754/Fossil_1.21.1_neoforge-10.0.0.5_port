@@ -27,7 +27,7 @@ public class AttackSystem extends AISystem {
 
     @Override
     public void serverTick() {
-        long currentTime = mob.level.getGameTime();
+        long currentTime = mob.level().getGameTime();
         if (attackDamageTick > 0 && currentTime >= attackDamageTick) {
             performAttack();
         }
@@ -55,7 +55,7 @@ public class AttackSystem extends AISystem {
 
         AABB area = new AABB(headPos.x - reach, mob.getY(), headPos.z - reach, headPos.x + reach, mob.getY() + mob.getBbHeight(), headPos.z + reach);
 
-        var targets = mob.level.getEntitiesOfClass(LivingEntity.class, area, this::isValidTarget);
+        var targets = mob.level().getEntitiesOfClass(LivingEntity.class, area, this::isValidTarget);
         for (LivingEntity target : targets) {
             hit.add(target.getUUID());
             mob.attackTarget(target);
@@ -77,16 +77,16 @@ public class AttackSystem extends AISystem {
 
     public void startRidingAttack() {
         //TODO: Keep attacking when holding
-        if (mob.level.isClientSide) {
+        if (mob.level().isClientSide) {
             if (mob.getAnimationLogic().isAnimationDone(AnimationLogic.ATTACK_CTRL)) {
                 MessageHandler.SYNC_CHANNEL.sendToServer(new C2SRidingActionMessage(mob.getId(), C2SRidingActionMessage.Action.ATTACK));
             }
         } else {
-            long currentTime = mob.level.getGameTime();
+            long currentTime = mob.level().getGameTime();
             if (currentTime > attackEndTick) {
                 ServerAnimationInfo attackAnim = (ServerAnimationInfo) mob.nextAttackAnimation();
                 mob.getAnimationLogic().triggerAnimation(AnimationLogic.ATTACK_CTRL, attackAnim, AnimationCategory.ATTACK);
-                attackEndTick = (long) (currentTime + attackAnim.animation.animationLength);
+                attackEndTick = (long) (currentTime + attackAnim.animation.length());
                 attackDamageTick = Math.min(currentTime + attackAnim.actionDelay, attackEndTick);
             }
         }

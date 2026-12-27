@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,6 +47,11 @@ public class StoneTablet extends HangingEntity implements EntitySpawnExtension {
     }
 
     @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        //1.21.1: Entity#defineSynchedData(Builder) is abstract; StoneTablet syncs its data via the spawn packet, no entries.
+    }
+
+    @Override
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Variant", variant.ordinal());
@@ -63,7 +70,8 @@ public class StoneTablet extends HangingEntity implements EntitySpawnExtension {
         return variant;
     }
 
-    @Override
+    //1.21.1: HangingEntity dropped getWidth()/getHeight() and now requires calculateBoundingBox(BlockPos, Direction).
+    //These remain as plain pixel-size helpers feeding the box math below.
     public int getWidth() {
         if (variant == null) {
             return 0;
@@ -71,7 +79,6 @@ public class StoneTablet extends HangingEntity implements EntitySpawnExtension {
         return variant.sizeX;
     }
 
-    @Override
     public int getHeight() {
         if (variant == null) {
             return 0;
@@ -80,14 +87,48 @@ public class StoneTablet extends HangingEntity implements EntitySpawnExtension {
     }
 
     @Override
+    protected @NotNull AABB calculateBoundingBox(BlockPos pos, Direction facing) {
+        //Reconstructs the pre-1.21 HangingEntity#recalculateBoundingBox math, returning a world-space AABB.
+        double cx = pos.getX() + 0.5;
+        double cy = pos.getY() + 0.5;
+        double cz = pos.getZ() + 0.5;
+        double depthOffset = 0.46875;
+        double widthOffs = offs(getWidth());
+        double heightOffs = offs(getHeight());
+        cx -= facing.getStepX() * depthOffset;
+        cz -= facing.getStepZ() * depthOffset;
+        cy += heightOffs;
+        Direction ccw = facing.getCounterClockWise();
+        cx += widthOffs * ccw.getStepX();
+        cz += widthOffs * ccw.getStepZ();
+        double halfW = getWidth();
+        double halfH = getHeight();
+        double halfD = getWidth();
+        if (facing.getAxis() == Direction.Axis.Z) {
+            halfD = 1.0;
+        } else {
+            halfW = 1.0;
+        }
+        halfW /= 32.0;
+        halfH /= 32.0;
+        halfD /= 32.0;
+        return new AABB(cx - halfW, cy - halfH, cz - halfD, cx + halfW, cy + halfH, cz + halfD);
+    }
+
+    private static double offs(int size) {
+        return size % 32 == 0 ? 0.5 : 0.0;
+    }
+
+    @Override
     public void dropItem(@Nullable Entity brokenEntity) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+        if (!level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
             return;
         }
         playSound(SoundEvents.STONE_BREAK, 1.0f, 1.0f);
         if (brokenEntity instanceof Player player && player.getAbilities().instabuild) {
             return;
         }
+
         spawnAtLocation(ModItems.STONE_TABLET.get());
     }
 
@@ -97,8 +138,8 @@ public class StoneTablet extends HangingEntity implements EntitySpawnExtension {
     }
 
     @Override
-    public @NotNull Packet<?> getAddEntityPacket() {
-        return NetworkManager.createAddEntityPacket(this);
+    public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity serverEntity) {
+        return NetworkManager.createAddEntityPacket(this, serverEntity);
     }
 
     @Override

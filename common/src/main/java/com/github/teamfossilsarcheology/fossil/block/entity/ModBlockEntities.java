@@ -4,13 +4,13 @@ import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.block.ModBlocks;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public class ModBlockEntities {
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(FossilMod.MOD_ID, Registry.BLOCK_ENTITY_TYPE_REGISTRY);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(FossilMod.MOD_ID, Registries.BLOCK_ENTITY_TYPE);
     public static final RegistrySupplier<BlockEntityType<AnalyzerBlockEntity>> ANALYZER = register(AnalyzerBlockEntity::new, ModBlocks.ANALYZER);
     public static final RegistrySupplier<BlockEntityType<BubbleBlowerBlockEntity>> BUBBLE_BLOWER = register(BubbleBlowerBlockEntity::new, ModBlocks.BUBBLE_BLOWER);
     public static final RegistrySupplier<BlockEntityType<CultureVatBlockEntity>> CULTURE_VAT = register(CultureVatBlockEntity::new, ModBlocks.CULTURE_VAT);

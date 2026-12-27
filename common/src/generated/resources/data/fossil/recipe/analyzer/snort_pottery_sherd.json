@@ -1,0 +1,19 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "minecraft:snort_pottery_sherd"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:sniffer_dna"
+      },
+      "weight": 25.0
+    },
+    {
+      "item": {},
+      "weight": 75.0
+    }
+  ]
+}

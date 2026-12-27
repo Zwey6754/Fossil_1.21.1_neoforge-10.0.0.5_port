@@ -6,8 +6,8 @@ import com.github.teamfossilsarcheology.fossil.recipe.SifterRecipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +30,7 @@ public class SifterBlockEntity extends MachineContainerBlockEntity {
     }
 
     private SifterRecipe getRecipe(ItemStack input) {
-        return findRecipe(ModRecipes.SIFTER_TYPE.get(), new SimpleContainer(input));
+        return findRecipe(ModRecipes.SIFTER_TYPE.get(), new SingleRecipeInput(input));
     }
 
     public int timeToSmelt(ItemStack input) {
@@ -39,7 +39,7 @@ public class SifterBlockEntity extends MachineContainerBlockEntity {
     }
 
     public boolean isSiftable(ItemStack stack) {
-        return ModRecipes.getSifterRecipeForItem(new SimpleContainer(stack), level) != null;
+        return ModRecipes.getSifterRecipeForItem(new SingleRecipeInput(stack), level) != null;
     }
 
     @Override
@@ -61,7 +61,7 @@ public class SifterBlockEntity extends MachineContainerBlockEntity {
             if (recipe == null) {
                 return;
             }
-            ItemStack result = recipe.assemble(this).copy();
+            ItemStack result = recipe.assemble(new SingleRecipeInput(input), level.registryAccess()).copy();
             if (insertIntoOutputs(result, FIRST_OUTPUT_SLOT, CONTAINER_SIZE)) {
                 input.shrink(1);
             }
@@ -70,7 +70,7 @@ public class SifterBlockEntity extends MachineContainerBlockEntity {
 
     @Override
     protected @NotNull Component getDefaultName() {
-        return new TranslatableComponent("container.fossil.sifter");
+        return Component.translatable("container.fossil.sifter");
     }
 
     @Override

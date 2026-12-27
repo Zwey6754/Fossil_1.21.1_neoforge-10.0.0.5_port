@@ -6,17 +6,16 @@ import com.github.teamfossilsarcheology.fossil.config.FossilConfig;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistoric;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricMoodType;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricSwimming;
-import com.mojang.math.Vector3f;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 /**
  * This system handles spawning particles that visualize the current status of a mob
@@ -72,7 +71,7 @@ public class StatusParticleSystem extends AISystem {
         if (mob.isWeak()) {
             spawnKnockoutParticles();
         }
-        if (mob.isSleeping() && mob.getMobType() != MobType.ARTHROPOD) {
+        if (mob.isSleeping() && !mob.getType().is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) {
             tickBreathParticles();
         } else {
             breathCooldown = -1;
@@ -123,10 +122,10 @@ public class StatusParticleSystem extends AISystem {
         Vec3 snout = guessSnoutPosition(forward);
         float size = Mth.clamp(mob.getBbWidth(), 0.3f, 4);
         int count = Mth.clamp(Math.round(size * 2), 2, 6);
-        if (mob.level.getFluidState(new BlockPos(snout)).is(FluidTags.WATER)) {
+        if (mob.level().getFluidState(BlockPos.containing(snout)).is(FluidTags.WATER)) {
             //Underwater
             for (int i = 0; i < count; i++) {
-                mob.level.addParticle(ParticleTypes.BUBBLE, snout.x + randomOffset(size), snout.y + randomOffset(size), snout.z + randomOffset(size),
+                mob.level().addParticle(ParticleTypes.BUBBLE, snout.x + randomOffset(size), snout.y + randomOffset(size), snout.z + randomOffset(size),
                         forward.x * 0.1, 0.05, forward.z * 0.1);
             }
             return;
@@ -187,7 +186,7 @@ public class StatusParticleSystem extends AISystem {
         }
         if (mob.getRandom().nextInt(3) == 0) {
             Vec3 top = guessHeadTop();
-            mob.level.addParticle(ParticleTypes.ANGRY_VILLAGER, top.x, top.y + 0.3, top.z, 0, 0, 0);
+            mob.level().addParticle(ParticleTypes.ANGRY_VILLAGER, top.x, top.y + 0.3, top.z, 0, 0, 0);
         }
     }
 
@@ -197,7 +196,7 @@ public class StatusParticleSystem extends AISystem {
     private void spawnMoodChangeParticles(boolean increased) {
         Vec3 top = guessHeadTop();
         if (increased) {
-            mob.level.addParticle(ParticleTypes.NOTE, top.x, top.y + 0.2, top.z, NOTE_GREEN, 0, 0);
+            mob.level().addParticle(ParticleTypes.NOTE, top.x, top.y + 0.2, top.z, NOTE_GREEN, 0, 0);
         } else {
             ClientParticleHelper.spawnWithMotion(ParticleTypes.NOTE, top.x, top.y + 0.8, top.z, NOTE_RED, 0, 0, 0, -0.2, 0);
         }
@@ -216,7 +215,7 @@ public class StatusParticleSystem extends AISystem {
         double x = box.minX + mob.getRandom().nextDouble() * box.getXsize();
         double y = box.minY + (0.3 + mob.getRandom().nextDouble() * 0.7) * box.getYsize();
         double z = box.minZ + mob.getRandom().nextDouble() * box.getZsize();
-        mob.level.addParticle(ParticleTypes.FALLING_WATER, x, y, z, 0, 0, 0);
+        mob.level().addParticle(ParticleTypes.FALLING_WATER, x, y, z, 0, 0, 0);
     }
 
     public void spawnMatingParticles() {
@@ -227,7 +226,7 @@ public class StatusParticleSystem extends AISystem {
         float size = getSize();
         int count = 1 + mob.getRandom().nextInt(2);
         for (int i = 0; i < count; i++) {
-            mob.level.addParticle(ParticleTypes.HEART, top.x + randomOffset(size) * 2, top.y + 0.3, top.z + randomOffset(size) * 2, 0, 0, 0);
+            mob.level().addParticle(ParticleTypes.HEART, top.x + randomOffset(size) * 2, top.y + 0.3, top.z + randomOffset(size) * 2, 0, 0, 0);
         }
     }
 
@@ -243,7 +242,7 @@ public class StatusParticleSystem extends AISystem {
         int count = 4 + mob.getRandom().nextInt(3);
         for (int i = 0; i < count; i++) {
             //The x motion of notes is their color
-            mob.level.addParticle(ParticleTypes.NOTE, top.x + randomOffset(size) * 3, top.y + 0.2 + mob.getRandom().nextDouble() * 0.4,
+            mob.level().addParticle(ParticleTypes.NOTE, top.x + randomOffset(size) * 3, top.y + 0.2 + mob.getRandom().nextDouble() * 0.4,
                     top.z + randomOffset(size) * 3, mob.getRandom().nextInt(25) / 24d, 0, 0);
         }
     }
@@ -259,7 +258,7 @@ public class StatusParticleSystem extends AISystem {
         float size = getSize();
         int count = Mth.clamp(Math.round(size * 3), 4, 10);
         for (int i = 0; i < count; i++) {
-            mob.level.addParticle(ParticleTypes.SMOKE, top.x + randomOffset(size) * 3, top.y + randomOffset(size), top.z + randomOffset(size) * 3,
+            mob.level().addParticle(ParticleTypes.SMOKE, top.x + randomOffset(size) * 3, top.y + randomOffset(size), top.z + randomOffset(size) * 3,
                     mob.getRandom().nextGaussian() * 0.02, 0.05, mob.getRandom().nextGaussian() * 0.02);
         }
     }

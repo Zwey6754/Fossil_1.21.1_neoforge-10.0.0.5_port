@@ -32,11 +32,11 @@ public class Ankylosaurus extends Prehistoric {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1, 0.7f);
+            return super.getDefaultDimensions(poseIn).scale(1, 0.7f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -76,11 +76,6 @@ public class Ankylosaurus extends Prehistoric {
         if(Math.abs(right.dotProduct(entity.getPos().subtract(getPos()))) > 1.75f)
             return false;*/
         return getAllAnimations().get(ATTACK_FRONT_RIGHT);
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.7f : 0.65f);
     }
 
     @Nullable

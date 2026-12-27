@@ -1,7 +1,0 @@
-{
-  "type": "fossil:culture_vat",
-  "input": {
-    "item": "fossil:platybelodon_dna"
-  },
-  "result": "fossil:syringe_platybelodon"
-}

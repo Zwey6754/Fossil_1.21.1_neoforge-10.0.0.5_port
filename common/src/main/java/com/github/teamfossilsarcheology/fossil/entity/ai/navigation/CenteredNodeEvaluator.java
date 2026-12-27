@@ -9,12 +9,18 @@ import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.pathfinder.*;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.Target;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Overwrites the vanilla {@link WalkNodeEvaluator} to make entities move in the middle of the path instead of the edges.
@@ -52,24 +58,25 @@ public class CenteredNodeEvaluator extends WalkNodeEvaluator {
         //Unchanged original code
         BlockPos blockPos;
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
+        BlockGetter level = this.currentContext.level();
         int i = this.mob.getBlockY();
-        BlockState blockState = this.level.getBlockState(mutableBlockPos.set(this.mob.getX(), i, this.mob.getZ()));
+        BlockState blockState = level.getBlockState(mutableBlockPos.set(this.mob.getX(), i, this.mob.getZ()));
         if (this.mob.canStandOnFluid(blockState.getFluidState())) {
             while (this.mob.canStandOnFluid(blockState.getFluidState())) {
-                blockState = this.level.getBlockState(mutableBlockPos.set(this.mob.getX(), ++i, this.mob.getZ()));
+                blockState = level.getBlockState(mutableBlockPos.set(this.mob.getX(), ++i, this.mob.getZ()));
             }
             --i;
         } else if (this.canFloat() && this.mob.isInWater()) {
             while (blockState.is(Blocks.WATER) || blockState.getFluidState() == Fluids.WATER.getSource(false)) {
-                blockState = this.level.getBlockState(mutableBlockPos.set(this.mob.getX(), ++i, this.mob.getZ()));
+                blockState = level.getBlockState(mutableBlockPos.set(this.mob.getX(), ++i, this.mob.getZ()));
             }
             --i;
-        } else if (this.mob.isOnGround()) {
+        } else if (this.mob.onGround()) {
             i = Mth.floor(this.mob.getY() + 0.5);
         } else {
             blockPos = this.mob.blockPosition();
-            while ((this.level.getBlockState(blockPos).isAir() || this.level.getBlockState(blockPos).isPathfindable(this.level, blockPos,
-                    PathComputationType.LAND)) && blockPos.getY() > this.mob.level.getMinBuildHeight()) {
+            while ((level.getBlockState(blockPos).isAir() || level.getBlockState(blockPos).isPathfindable(
+                    PathComputationType.LAND)) && blockPos.getY() > this.mob.level().getMinBuildHeight()) {
                 blockPos = blockPos.below();
             }
             i = blockPos.above().getY();
@@ -78,7 +85,7 @@ public class CenteredNodeEvaluator extends WalkNodeEvaluator {
         int x = NavUtil.toNodeCoord(mob.getX(), footprint);
         int z = NavUtil.toNodeCoord(mob.getZ(), footprint);
         Node start = createStartNode(x, i, z);
-        if (start.costMalus >= 0) {
+        if (canStartAt(start)) {
             return start;
         }
         Node best = null;
@@ -89,7 +96,7 @@ public class CenteredNodeEvaluator extends WalkNodeEvaluator {
                     continue;
                 }
                 Node node = createStartNode(x + dx, i, z + dz);
-                if (node.costMalus < 0 || hasCollisions(node, i)) {
+                if (!canStartAt(node) || hasCollisions(node, i)) {
                     continue;
                 }
                 double distX = x + dx + centerOffset - mob.getX();
@@ -104,15 +111,22 @@ public class CenteredNodeEvaluator extends WalkNodeEvaluator {
         return best != null ? best : start;
     }
 
+    /**
+     * Same as vanilla {@link WalkNodeEvaluator#getStartNode} but for our centered nodes
+     */
+    private boolean canStartAt(Node node) {
+        return node.type != PathType.OPEN && node.costMalus >= 0;
+    }
+
     private Node createStartNode(int x, int y, int z) {
         Node node = getNode(x, y, z);
-        node.type = getCachedBlockType(mob, x, y, z);
+        node.type = getCachedPathType(x, y, z);
         node.costMalus = mob.getPathfindingMalus(node.type);
         return node;
     }
 
     @Override
-    public @NotNull Target getGoal(double x, double y, double z) {
+    public @NotNull Target getTarget(double x, double y, double z) {
         int nodeX = Mth.floor(x);
         int nodeZ = Mth.floor(z);
         if (centerOffset == 0) {
@@ -124,16 +138,23 @@ public class CenteredNodeEvaluator extends WalkNodeEvaluator {
 
     @Nullable
     @Override
-    protected Node findAcceptedNode(int x, int y, int z, int n, double d, Direction direction, BlockPathTypes currentType) {
-        if (currentType != BlockPathTypes.FENCE) {
+    protected Node findAcceptedNode(int x, int y, int z, int n, double d, Direction direction, PathType currentType) {
+        if (!doesBlockHavePartialCollision(currentType)) {
             return super.findAcceptedNode(x, y, z, n, d, direction, currentType);
         }
         //vanilla would do a collision check here that assumes that the node is the corner of the mob. We do our own instead
-        Node node = super.findAcceptedNode(x, y, z, n, d, direction, BlockPathTypes.BLOCKED);
+        Node node = super.findAcceptedNode(x, y, z, n, d, direction, PathType.BLOCKED);
         if (node != null && node.costMalus >= 0 && hasCollisions(node, node.y)) {
             return null;
         }
         return node;
+    }
+
+    /**
+     * Same types as vanilla {@code WalkNodeEvaluator#doesBlockHavePartialCollision}
+     */
+    private static boolean doesBlockHavePartialCollision(PathType type) {
+        return type == PathType.FENCE || type == PathType.DOOR_WOOD_CLOSED || type == PathType.DOOR_IRON_CLOSED;
     }
 
     protected boolean hasCollisions(Node node, int y) {
@@ -142,32 +163,27 @@ public class CenteredNodeEvaluator extends WalkNodeEvaluator {
         double centerZ = node.z + centerOffset;
         double floor = getFloorLevel(new BlockPos(node.x, y, node.z));
         AABB aabb = new AABB(centerX - halfWidth, floor + 0.001, centerZ - halfWidth, centerX + halfWidth, floor + mob.getBbHeight() - 0.002, centerZ + halfWidth);
-        return !level.noCollision(mob, aabb);
+        return !currentContext.level().noCollision(mob, aabb);
     }
 
     /**
      * @implNote This implementation checks neighbours around the target instead of shifted to a positive x and z
      */
     @Override
-    public @NotNull BlockPathTypes getBlockPathTypes(BlockGetter level, int x, int y, int z, int xSize, int ySize, int zSize, boolean canOpenDoors,
-                                                     boolean canEnterDoors, EnumSet<BlockPathTypes> nodeTypeEnum, BlockPathTypes nodeType, BlockPos pos) {
+    public @NotNull Set<PathType> getPathTypeWithinMobBB(PathfindingContext context, int x, int y, int z) {
+        EnumSet<PathType> nodeTypeEnum = EnumSet.noneOf(PathType.class);
+        int xSize = entityWidth;
+        int ySize = entityHeight;
+        int zSize = entityDepth;
         int minX = x + NavUtil.footprintMin(xSize);
         int minZ = z + NavUtil.footprintMin(zSize);
         for (int i = 0; i < xSize; i++) {
             for (int j = 0; j < ySize; j++) {
                 for (int k = 0; k < zSize; k++) {
-                    int blockX = minX + i;
-                    int blockY = y + j;
-                    int blockZ = minZ + k;
-                    BlockPathTypes blockPathType = getBlockPathType(level, blockX, blockY, blockZ);
-                    blockPathType = evaluateBlockPathType(level, canOpenDoors, canEnterDoors, pos, blockPathType);
-                    if (blockX == x && blockY == y && blockZ == z) {
-                        nodeType = blockPathType;
-                    }
-                    nodeTypeEnum.add(blockPathType);
+                    nodeTypeEnum.add(getPathType(context, minX + i, y + j, minZ + k));
                 }
             }
         }
-        return nodeType;
+        return nodeTypeEnum;
     }
 }

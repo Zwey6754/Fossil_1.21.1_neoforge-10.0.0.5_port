@@ -1,7 +1,0 @@
-{
-  "type": "fossil:culture_vat",
-  "input": {
-    "item": "fossil:mooshroom_dna"
-  },
-  "result": "fossil:syringe_mooshroom"
-}

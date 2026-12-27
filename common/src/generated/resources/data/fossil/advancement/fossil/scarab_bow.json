@@ -1,0 +1,33 @@
+{
+  "parent": "fossil:fossil/scarab_gem",
+  "criteria": {
+    "scarab_bow": {
+      "conditions": {
+        "items": [
+          {
+            "items": "fossil:scarab_bow"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.fossil.scarab_bow.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "fossil:scarab_bow"
+    },
+    "title": {
+      "translate": "advancements.fossil.scarab_bow.title"
+    }
+  },
+  "requirements": [
+    [
+      "scarab_bow"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

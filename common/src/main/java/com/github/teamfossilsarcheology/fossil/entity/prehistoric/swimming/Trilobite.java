@@ -17,32 +17,31 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.PlayState;
 
 import java.util.Optional;
 
-import static software.bernie.geckolib3.core.builder.ILoopType.EDefaultLoopTypes.LOOP;
-import static software.bernie.geckolib3.core.builder.ILoopType.EDefaultLoopTypes.PLAY_ONCE;
+import static software.bernie.geckolib.animation.Animation.LoopType.LOOP;
+import static software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE;
 
 public abstract class Trilobite extends PrehistoricSwimmingBucketable {
     private final String texturePath;
 
     protected Trilobite(EntityType<? extends Trilobite> entityType, Level level, String texture) {
-        super(entityType, level, FossilMod.location("animations/trilobite.animation.json"));
-        this.setPathfindingMalus(BlockPathTypes.WATER, 0);
+        super(entityType, level, FossilMod.location("animations/entity/trilobite.animation.json"));
+        this.setPathfindingMalus(PathType.WATER, 0);
         moveControl = new TrilobiteMoveControl();
         texturePath = texture + "/" + texture;
         textureLocation = FossilMod.location(String.format("textures/entity/%s/%s.png", texture, texture));
@@ -63,7 +62,7 @@ public abstract class Trilobite extends PrehistoricSwimmingBucketable {
 
     @Override
     public boolean onClimbable() {
-        return horizontalCollision && level.getFluidState(blockPosition().above()).is(FluidTags.WATER);
+        return horizontalCollision && level().getFluidState(blockPosition().above()).is(FluidTags.WATER);
     }
 
     @Override
@@ -71,14 +70,14 @@ public abstract class Trilobite extends PrehistoricSwimmingBucketable {
         super.travel(travelVector);
         if (onClimbable()) {
             setDeltaMovement(getDeltaMovement().add(0.0, 0.005, 0.0));
-        } else if (level.getFluidState(blockPosition()).is(FluidTags.WATER)) {
+        } else if (level().getFluidState(blockPosition()).is(FluidTags.WATER)) {
             setDeltaMovement(getDeltaMovement().add(0.0, -0.005, 0.0));
         }
     }
 
     @Override
     public void refreshTexturePath() {
-        if (!level.isClientSide) {
+        if (!level().isClientSide) {
             return;
         }
         StringBuilder builder = new StringBuilder();
@@ -90,15 +89,7 @@ public abstract class Trilobite extends PrehistoricSwimmingBucketable {
         textureLocation = FossilMod.location(builder.toString());
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.ARTHROPOD;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.2f;
-    }
+    // PORT TODO (Phase 4): vanilla MobType removed in 1.21.1; add to minecraft:arthropod entity_type tag.
 
     @Nullable
     @Override
@@ -112,29 +103,29 @@ public abstract class Trilobite extends PrehistoricSwimmingBucketable {
         return ModSounds.TRILOBITE_DEATH.get();
     }
 
+
     @Override
-    public void registerControllers(AnimationData data) {
-        var ctrl = new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 5, event -> {
-            AnimationController<Trilobite> controller = event.getController();
-            if (getAnimationLogic().tryNextAnimation(controller)) {
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
+        var ctrl = new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 5, state -> {
+            AnimationController<Trilobite> controller = state.getController();
+            if (getAnimationLogic().tryNextAnimation(state, controller)) {
                 return PlayState.CONTINUE;
             }
             Optional<AnimationLogic.ActiveAnimationInfo> activeAnimation = getAnimationLogic().getActiveAnimation(controller.getName());
-            if (activeAnimation.isPresent() && getAnimationLogic().tryForcedAnimation(event, activeAnimation.get())) {
+            if (activeAnimation.isPresent() && getAnimationLogic().tryForcedAnimation(state, activeAnimation.get())) {
                 return PlayState.CONTINUE;
             }
-            if (event.isMoving()) {
+            if (getAnimationLogic().isMoving()) {
                 getAnimationLogic().addActiveAnimation(controller.getName(), AnimationCategory.WALK);
             } else {
                 getAnimationLogic().addActiveAnimation(controller.getName(), AnimationCategory.IDLE);
             }
             Optional<AnimationLogic.ActiveAnimationInfo> newAnimation = getAnimationLogic().getActiveAnimation(controller.getName());
-            newAnimation.ifPresent(activeAnimationInfo -> controller.setAnimation(new AnimationBuilder().addAnimation(
-                    activeAnimationInfo.animationName(), activeAnimationInfo.loop() ? LOOP : PLAY_ONCE)));
+            newAnimation.ifPresent(activeAnimationInfo -> controller.setAnimation(RawAnimation.begin().then(activeAnimationInfo.animationName(), activeAnimationInfo.loop() ? LOOP : PLAY_ONCE)));
             return PlayState.CONTINUE;
         });
         registerEatingListeners(ctrl);
-        data.addAnimationController(ctrl);
+        controllerRegistrar.add(ctrl);
     }
 
     class TrilobiteMoveControl extends MoveControl {

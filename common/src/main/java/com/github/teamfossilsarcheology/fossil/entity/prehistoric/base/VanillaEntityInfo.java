@@ -3,7 +3,6 @@ package com.github.teamfossilsarcheology.fossil.entity.prehistoric.base;
 import com.github.teamfossilsarcheology.fossil.food.Diet;
 import com.github.teamfossilsarcheology.fossil.item.*;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -21,11 +20,13 @@ public enum VanillaEntityInfo implements EntityInfo {
     BEE(EntityType.BEE, PrehistoricMobType.OTHER, Diet.HERBIVORE),
     CAT(EntityType.CAT, PrehistoricMobType.MAMMAL, Diet.CARNIVORE),
     CHICKEN(EntityType.CHICKEN, PrehistoricMobType.VANILLA_BIRD, Diet.HERBIVORE),
+    CAMEL(EntityType.CAMEL, PrehistoricMobType.MAMMAL, Diet.HERBIVORE),
     COD(EntityType.COD, PrehistoricMobType.FISH, Diet.PISCI_CARNIVORE),
     COW(EntityType.COW, PrehistoricMobType.MAMMAL, Diet.HERBIVORE),
     DOLPHIN(EntityType.DOLPHIN, PrehistoricMobType.MAMMAL, Diet.PISCI_CARNIVORE),
     DONKEY(EntityType.DONKEY, PrehistoricMobType.MAMMAL, Diet.HERBIVORE),
     FOX(EntityType.FOX, PrehistoricMobType.MAMMAL, Diet.OMNIVORE),
+    FROG(EntityType.FROG, PrehistoricMobType.OTHER, Diet.HERBIVORE),
     GOAT(EntityType.GOAT, PrehistoricMobType.MAMMAL, Diet.HERBIVORE),
     GLOW_SQUID(EntityType.GLOW_SQUID, PrehistoricMobType.FISH, Diet.PISCI_CARNIVORE),
     HOGLIN(EntityType.HOGLIN, PrehistoricMobType.MAMMAL, Diet.OMNIVORE),
@@ -41,6 +42,7 @@ public enum VanillaEntityInfo implements EntityInfo {
     RABBIT(EntityType.RABBIT, PrehistoricMobType.MAMMAL, Diet.HERBIVORE),
     SALMON(EntityType.SALMON, PrehistoricMobType.FISH, Diet.PISCI_CARNIVORE),
     SHEEP(EntityType.SHEEP, PrehistoricMobType.MAMMAL, Diet.HERBIVORE),
+    SNIFFER(EntityType.SNIFFER, PrehistoricMobType.OTHER, Diet.HERBIVORE),
     SQUID(EntityType.SQUID, PrehistoricMobType.FISH, Diet.PISCI_CARNIVORE),
     STRIDER(EntityType.STRIDER, PrehistoricMobType.MAMMAL, Diet.HERBIVORE),
     TROPICAL_FISH(EntityType.TROPICAL_FISH, PrehistoricMobType.FISH, Diet.PISCI_CARNIVORE),
@@ -61,7 +63,7 @@ public enum VanillaEntityInfo implements EntityInfo {
         this.mobType = mobType;
         this.diet = diet;
         this.resourceName = this.name().toLowerCase(Locale.ROOT);
-        this.displayName = () -> new TranslatableComponent("entity.minecraft." + resourceName);
+        this.displayName = () -> Component.translatable("entity.minecraft." + resourceName);
     }
 
     public static void register() {
@@ -78,7 +80,7 @@ public enum VanillaEntityInfo implements EntityInfo {
     }
 
     private static void registerItem(String name, VanillaEntityInfo info, Function<Item.Properties, Item> item, Consumer<Item> listener) {
-        ModItems.ITEMS.register(name + "_" + info.resourceName, () -> item.apply(new Item.Properties().tab(ModTabs.FA_MOB_ITEM_TAB))).listen(listener);
+        ModItems.ITEMS.register(name + "_" + info.resourceName, () -> item.apply(new Item.Properties().arch$tab(ModTabs.FA_MOB_ITEM_TAB))).listen(listener);
     }
 
     @Override

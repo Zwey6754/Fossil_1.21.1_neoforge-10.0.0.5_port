@@ -29,11 +29,6 @@ public class Aquilolamna extends PrehistoricSwimmingBucketable {
         return PrehistoricEntityInfo.AQUILOLAMNA;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.4f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getHurtSound(DamageSource damageSource) {

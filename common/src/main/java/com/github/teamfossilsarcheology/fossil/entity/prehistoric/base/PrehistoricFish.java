@@ -8,6 +8,8 @@ import com.github.teamfossilsarcheology.fossil.entity.util.Util;
 import com.github.teamfossilsarcheology.fossil.entity.variant.Variant;
 import com.github.teamfossilsarcheology.fossil.entity.variant.VariantHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -18,6 +20,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -33,21 +36,20 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.core.manager.AnimationData;
-import software.bernie.geckolib3.core.manager.AnimationFactory;
-import software.bernie.geckolib3.util.GeckoLibUtil;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
 
 public abstract class PrehistoricFish extends AbstractFish implements PrehistoricAnimatable<PrehistoricFish>, PrehistoricDebug {
     public static final EntityDataAccessor<CompoundTag> DEBUG = SynchedEntityData.defineId(PrehistoricFish.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(PrehistoricFish.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(PrehistoricFish.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<String> DATA_VARIANT = SynchedEntityData.defineId(PrehistoricFish.class, EntityDataSerializers.STRING);
-    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ResourceLocation animationLocation;
     private final AnimationLogic<PrehistoricFish> animationLogic = new AnimationLogic<>(this);
     private final ProceduralTurnAnimation proceduralTurnAnimation = new ProceduralTurnAnimation(this);
@@ -59,7 +61,7 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
 
     protected PrehistoricFish(EntityType<? extends PrehistoricFish> entityType, Level level) {
         super(entityType, level);
-        this.animationLocation = FossilMod.location("animations/" + EntityType.getKey(entityType).getPath() + ".animation.json");
+        this.animationLocation = FossilMod.location("animations/entity/" + EntityType.getKey(entityType).getPath() + ".animation.json");
         this.moveControl = new FishMoveControl(this);
         this.lookControl = new SwimmingLookControl(this, 10);
     }
@@ -68,21 +70,21 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10).add(Attributes.MOVEMENT_SPEED, 0.25);
     }
 
-    public static boolean canSpawn(EntityType<? extends PrehistoricFish> entityType, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, Random rand) {
+    public static boolean canSpawn(EntityType<? extends PrehistoricFish> entityType, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource rand) {
         return pos.getY() < level.getSeaLevel() && level.getFluidState(pos.below()).is(FluidTags.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER);
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(BABY, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(BABY, false);
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("disableGoalAI", false);
         tag.putBoolean("disableMoveAI", false);
         tag.putBoolean("disableLookAI", false);
-        entityData.define(DEBUG, tag);
-        entityData.define(SCALE, 1f);
-        entityData.define(DATA_VARIANT, "");
+        builder.define(DEBUG, tag);
+        builder.define(SCALE, 1f);
+        builder.define(DATA_VARIANT, "");
     }
 
     @NotNull
@@ -116,11 +118,12 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
     @Override
     public void saveToBucketTag(ItemStack bucket) {
         super.saveToBucketTag(bucket);
-        CompoundTag tag = bucket.getOrCreateTag();
-        tag.putInt("AbsoluteEggCooldown", absoluteEggCooldown);
-        tag.putInt("Age", age);
-        tag.putFloat("Scale", entityData.get(SCALE));
-        variantHolder.save(tag);
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, bucket, tag -> {
+            tag.putInt("AbsoluteEggCooldown", absoluteEggCooldown);
+            tag.putInt("Age", age);
+            tag.putFloat("Scale", entityData.get(SCALE));
+            variantHolder.save(tag);
+        });
     }
 
     @Override
@@ -174,7 +177,7 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
         if (DATA_VARIANT.equals(key) || BABY.equals(key)) {
             refreshTexturePath();
         }
-        if (!level.isClientSide && DATA_CUSTOM_NAME.equals(key)) {
+        if (!level().isClientSide && DATA_CUSTOM_NAME.equals(key)) {
             variantHolder.onNameChanged();
         }
         super.onSyncedDataUpdated(key);
@@ -219,8 +222,9 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
     @Override
     public void tick() {
         super.tick();
-        if (level.isClientSide) {
+        if (level().isClientSide) {
             proceduralTurnAnimation.tick();
+            getAnimationLogic().clientTick();
         } else {
             if (absoluteEggCooldown > 0) {
                 absoluteEggCooldown--;
@@ -230,14 +234,14 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
                 if (closestMate != null) {
                     absoluteEggCooldown = 48000 + random.nextInt(48000);
                     closestMate.absoluteEggCooldown = 48000 + random.nextInt(48000);
-                    level.addFreshEntity(new ItemEntity(level, getX(), getY(), getZ(), new ItemStack(info().eggItem)));
+                    level().addFreshEntity(new ItemEntity(level(), getX(), getY(), getZ(), new ItemStack(info().eggItem)));
                 }
             }
         }
     }
 
     private @Nullable PrehistoricFish getClosestMate() {
-        List<? extends PrehistoricFish> sameTypes = level.getEntitiesOfClass(getClass(), getBoundingBox().inflate(2, 2, 2), fish -> fish != this && fish.getAge() >= 0);
+        List<? extends PrehistoricFish> sameTypes = level().getEntitiesOfClass(getClass(), getBoundingBox().inflate(2, 2, 2), fish -> fish != this && fish.getAge() >= 0);
         double shortestDistance = Double.MAX_VALUE;
         PrehistoricFish other = null;
         for (PrehistoricFish sameType : sameTypes) {
@@ -260,7 +264,7 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
     }
 
     public void refreshTexturePath() {
-        if (!level.isClientSide) {
+        if (!level().isClientSide) {
             return;
         }
         String name = info().resourceName;
@@ -285,15 +289,15 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData spawnData) {
         if (spawnData instanceof Prehistoric.PrehistoricGroupData prehistoricGroupData) {
             setAge(prehistoricGroupData.ageInDays() * 24000);
         } else {
             setAge(0);
         }
         setScale(calculateRandomScale());
-        variantHolder.onSpawn(dataTag);
-        return super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
+        variantHolder.onSpawn(null);
+        return super.finalizeSpawn(level, difficulty, reason, spawnData);
     }
 
     protected float calculateRandomScale() {
@@ -302,7 +306,7 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
 
     @Override
     public Map<AnimationCategory, AnimationHolder> getAnimations() {
-        if (level.isClientSide) {
+        if (level().isClientSide) {
             return AnimationCategoryLoader.CLIENT.getAnimations(animationLocation);
         }
         return AnimationCategoryLoader.SERVER.getAnimations(animationLocation);
@@ -310,7 +314,7 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
 
     @Override
     public Map<String, ? extends AnimationInfo> getAllAnimations() {
-        if (level.isClientSide) {
+        if (level().isClientSide) {
             return ClientAnimationInfoLoader.INSTANCE.getAnimations(animationLocation).animations();
         }
         return getServerAnimationInfos();
@@ -327,13 +331,13 @@ public abstract class PrehistoricFish extends AbstractFish implements Prehistori
     }
 
     @Override
-    public void registerControllers(AnimationData data) {
-        data.addAnimationController(new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 4, animationLogic::fishPredicate));
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
+        controllerRegistrar.add(new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 4, animationLogic::fishPredicate));
     }
 
     @Override
-    public AnimationFactory getFactory() {
-        return factory;
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
     }
 
     @Override

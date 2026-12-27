@@ -7,12 +7,12 @@ import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
 import com.github.teamfossilsarcheology.fossil.network.debug.SyncDebugInfoMessage;
 import com.github.teamfossilsarcheology.fossil.util.TimePeriod;
 import com.google.common.collect.ImmutableList;
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
@@ -35,7 +35,7 @@ public class SkeletonEditTab extends DebugTab<PrehistoricSkeleton> {
     protected void init(int width, int height) {
         DebugSlider ageSlider;
         super.init(width, height);
-        ageSlider = new DebugSlider(20, 30, 150, 20, new TextComponent("Age: "), new TextComponent(""), 0, maxAge, age, 1, 0, true) {
+        ageSlider = new DebugSlider(20, 30, 150, 20, Component.literal("Age: "), Component.literal(""), 0, maxAge, age, 1, 0, true) {
             @Override
             protected void applyValue() {
                 age = (int) (stepSize * Math.round(Mth.lerp(value, minValue, maxValue) / stepSize));
@@ -43,47 +43,46 @@ public class SkeletonEditTab extends DebugTab<PrehistoricSkeleton> {
         };
         addWidget(ageSlider);
         addWidget(new ModelsList());
-        addWidget(new Button(20, 210, 150, 20, new TextComponent("Set Info"), button -> {
+        addWidget(Button.builder(Component.literal("Set Info"), button -> {
             MessageHandler.DEBUG_CHANNEL.sendToServer(new SyncDebugInfoMessage(entity.getId(), info.name(), age, 0, 0, 0, 0, 0));
             ageSlider.maxValue = EntityDataLoader.INSTANCE.getData(info.resourceName).adultAgeDays();
             age = (int) Math.min(age, ageSlider.maxValue);
             ageSlider.setValue(age);
-        }));
+        }).bounds(20, 210, 150, 20).build());
     }
 
     @Override
-    protected void render(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
-        super.render(poseStack, mouseX, mouseY, partialTick);
-        drawString(poseStack, minecraft.font, new TextComponent("Age: " + entity.getAge()), 175, 35, 16777215);
-        drawString(poseStack, minecraft.font, new TextComponent("Type: " + entity.info().name()), 175, 185, 16777215);
+    protected void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.drawString(minecraft.font, Component.literal("Age: " + entity.getAge()), 175, 35, 16777215);
+        guiGraphics.drawString(minecraft.font, Component.literal("Type: " + entity.info().name()), 175, 185, 16777215);
     }
 
     private class ModelsList extends ContainerObjectSelectionList<ModelsList.ModelEntry> {
 
         public ModelsList() {
-            super(SkeletonEditTab.this.minecraft, 200, SkeletonEditTab.this.height, 60, SkeletonEditTab.this.height, 25);
+            // 1.21: ctor is (Minecraft, width, height, y, itemHeight); the old (y0, y1) pair and the
+            // setRenderBackground/setRenderTopAndBottom toggles and x0/x1 fields are gone. Position via setX().
+            super(SkeletonEditTab.this.minecraft, 200, SkeletonEditTab.this.height - 60, 60, 25);
             List<String> sortedModels = PrehistoricEntityInfo.entitiesWithSkeleton(TimePeriod.values()).stream().map(Enum::name).toList();
             for (String typeName : sortedModels) {
                 addEntry(new ModelEntry(typeName));
             }
-            setRenderBackground(false);
-            setRenderTopAndBottom(false);
-            x0 = (SkeletonEditTab.this.width - SkeletonEditTab.this.width / 4);
-            x1 = x0 + width;
+            setX(SkeletonEditTab.this.width - SkeletonEditTab.this.width / 4);
         }
 
         @Override
         protected int getScrollbarPosition() {
-            return x0 + width - 6;
+            return getX() + getWidth() - 6;
         }
 
         private class ModelEntry extends ContainerObjectSelectionList.Entry<ModelEntry> {
             private final Button changeButton;
 
             ModelEntry(String text) {
-                changeButton = new Button(0, 0, 200, 20, new TextComponent(text), button -> {
-                    SkeletonEditTab.this.info = PrehistoricEntityInfo.valueOf(button.getMessage().getContents());
-                });
+                changeButton = Button.builder(Component.literal(text), button -> {
+                    SkeletonEditTab.this.info = PrehistoricEntityInfo.valueOf(button.getMessage().getString());
+                }).bounds(0, 0, 200, 20).build();
             }
 
             @Override
@@ -92,11 +91,11 @@ public class SkeletonEditTab extends DebugTab<PrehistoricSkeleton> {
             }
 
             @Override
-            public void render(PoseStack poseStack, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isMouseOver,
+            public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isMouseOver,
                                float partialTick) {
-                changeButton.x = left;
-                changeButton.y = top;
-                changeButton.render(poseStack, mouseX, mouseY, partialTick);
+                changeButton.setX(left);
+                changeButton.setY(top);
+                changeButton.render(guiGraphics, mouseX, mouseY, partialTick);
             }
 
             @Override

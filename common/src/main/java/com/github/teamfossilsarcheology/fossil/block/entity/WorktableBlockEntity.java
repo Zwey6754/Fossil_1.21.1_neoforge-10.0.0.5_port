@@ -7,7 +7,6 @@ import com.github.teamfossilsarcheology.fossil.recipe.WorktableRecipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
@@ -44,7 +43,7 @@ public class WorktableBlockEntity extends MachineContainerBlockEntity {
     private ItemStack checkSmelt(ItemStack input, ItemStack fuel) {
         WorktableRecipe recipeWorktable = getRecipe(input, fuel);
         if (recipeWorktable != null) {
-            return recipeWorktable.getResultItem();
+            return recipeWorktable.getResultItem(level.registryAccess());
         }
         return ItemStack.EMPTY;
     }
@@ -67,7 +66,7 @@ public class WorktableBlockEntity extends MachineContainerBlockEntity {
             ItemStack input = items.get(WorktableMenu.INPUT_SLOT_ID);
             if (items.get(WorktableMenu.OUTPUT_SLOT_ID).isEmpty()) {
                 items.set(WorktableMenu.OUTPUT_SLOT_ID, result.copy());
-                EnchantmentHelper.setEnchantments(EnchantmentHelper.getEnchantments(input), items.get(WorktableMenu.OUTPUT_SLOT_ID));
+                EnchantmentHelper.setEnchantments(items.get(WorktableMenu.OUTPUT_SLOT_ID), EnchantmentHelper.getEnchantmentsForCrafting(input));
             } else if (items.get(WorktableMenu.OUTPUT_SLOT_ID).getItem() == result.getItem()) {
                 items.get(WorktableMenu.OUTPUT_SLOT_ID).grow(result.getCount());
             }
@@ -99,7 +98,7 @@ public class WorktableBlockEntity extends MachineContainerBlockEntity {
 
     @Override
     protected @NotNull Component getDefaultName() {
-        return new TranslatableComponent("container.fossil.worktable");
+        return Component.translatable("container.fossil.worktable");
     }
 
     @Override

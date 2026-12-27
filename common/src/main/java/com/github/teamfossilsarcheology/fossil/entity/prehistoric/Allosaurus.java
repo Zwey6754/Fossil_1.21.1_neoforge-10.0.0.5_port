@@ -19,11 +19,11 @@ public class Allosaurus extends Prehistoric {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1.1f, 0.5f);
+            return super.getDefaultDimensions(poseIn).scale(1.1f, 0.5f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -44,11 +44,6 @@ public class Allosaurus extends Prehistoric {
     @Override
     protected float getSoundVolume() {
         return super.getSoundVolume() * 1.25f;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.8f;
     }
 
     @Nullable

@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smoking",
-  "ingredient": {
-    "item": "fossil:meat_tenontosaurus"
-  },
-  "result": "fossil:cooked_tenontosaurus",
-  "experience": 1.5,
-  "cookingtime": 100
-}

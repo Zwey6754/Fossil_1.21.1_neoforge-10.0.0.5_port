@@ -1,7 +1,0 @@
-{
-  "type": "fossil:culture_vat",
-  "input": {
-    "item": "fossil:dolphin_dna"
-  },
-  "result": "fossil:syringe_dolphin"
-}

@@ -33,7 +33,7 @@ public abstract class PrehistoricFlocking extends Prehistoric {
     }
 
     public void setFlockAttacked(LivingEntity target) {
-        flockAttackedTick = level.getGameTime();
+        flockAttackedTick = level().getGameTime();
         flockAttackedTarget = target;
     }
 
@@ -124,10 +124,10 @@ public abstract class PrehistoricFlocking extends Prehistoric {
             removeInvalidFollowers();
         }
         super.aiStep();
-        if (hasGroupLeader() && level.random.nextInt(200) == 1 && level.getEntitiesOfClass(getClass(), getBoundingBox().inflate(getFlockDistance()), flocking -> flocking == groupLeader).isEmpty()) {
+        if (hasGroupLeader() && level().random.nextInt(200) == 1 && level().getEntitiesOfClass(getClass(), getBoundingBox().inflate(getFlockDistance()), flocking -> flocking == groupLeader).isEmpty()) {
             leaveGroup();
         }
-        if (flockAttackedTarget != null && flockAttackedTick < level.getGameTime() - 100) {
+        if (flockAttackedTarget != null && flockAttackedTick < level().getGameTime() - 100) {
             flockAttackedTarget = null;
         }
     }

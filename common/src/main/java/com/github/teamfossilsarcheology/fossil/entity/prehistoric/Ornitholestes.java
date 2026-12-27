@@ -32,11 +32,6 @@ public class Ornitholestes extends Prehistoric {
         return 1.5f;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.75f : 0.85f);
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

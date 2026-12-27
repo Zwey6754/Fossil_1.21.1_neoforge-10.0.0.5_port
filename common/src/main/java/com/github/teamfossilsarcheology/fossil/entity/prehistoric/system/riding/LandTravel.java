@@ -1,10 +1,8 @@
 package com.github.teamfossilsarcheology.fossil.entity.prehistoric.system.riding;
 
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistoric;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -32,7 +30,7 @@ public class LandTravel {
         } else if (rider instanceof Player) {
             dino.setDeltaMovement(Vec3.ZERO);
         }
-        dino.calculateEntityAnimation(dino, dino instanceof FlyingAnimal);
+        dino.calculateEntityAnimation(dino instanceof FlyingAnimal);
 
     }
 
@@ -87,15 +85,15 @@ public class LandTravel {
         }
         //Slow down mob when no movement key is pressed or when switching from sprinting to walking. Also enforce a lower max speed when walking backwards
         if (direction == 0 || velocity.z > targetSpeed || velocity.z < -targetSpeed / 2) {
-            float friction = dino.level.getBlockState(getBlockPosBelowThatAffectsMyMovement(dino)).getBlock().getFriction();
+            float friction = dino.level().getBlockState(dino.getBlockPosBelowAffectingMovement()).getBlock().getFriction();
             friction = Mth.lerp(friction, 0.86f, 0.95f);
             velocity = velocity.multiply(0, 1, friction);
         }
         return velocity;
     }
 
-    private static @NotNull Vec3 applyGravity(LivingEntity entity, Vec3 vec3) {
-        if (entity.isOnGround()) {
+    private static @NotNull Vec3 applyGravity(Prehistoric entity, Vec3 vec3) {
+        if (entity.onGround()) {
             vec3 = new Vec3(vec3.x, 0, vec3.z);
         }
         double d = 0.08;
@@ -107,8 +105,8 @@ public class LandTravel {
         if (entity.hasEffect(MobEffects.LEVITATION)) {
             q += (0.05 * (entity.getEffect(MobEffects.LEVITATION).getAmplifier() + 1) - vec3.y) * 0.2;
             entity.resetFallDistance();
-        } else if (entity.level.isClientSide && !entity.level.hasChunkAt(getBlockPosBelowThatAffectsMyMovement(entity))) {
-            if (entity.getY() > entity.level.getMinBuildHeight()) {
+        } else if (entity.level().isClientSide && !entity.level().hasChunkAt(entity.getBlockPosBelowAffectingMovement())) {
+            if (entity.getY() > entity.level().getMinBuildHeight()) {
                 q = -0.1;
             } else {
                 q = 0.0;
@@ -117,9 +115,5 @@ public class LandTravel {
             q -= d;
         }
         return new Vec3(vec3.x, q * 0.98, vec3.z);
-    }
-
-    private static BlockPos getBlockPosBelowThatAffectsMyMovement(Entity entity) {
-        return new BlockPos(entity.position().x, entity.getBoundingBox().minY - 0.5000001, entity.position().z);
     }
 }

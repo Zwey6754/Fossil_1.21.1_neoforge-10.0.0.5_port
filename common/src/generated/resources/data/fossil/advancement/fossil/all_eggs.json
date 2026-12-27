@@ -1,0 +1,1200 @@
+{
+  "parent": "fossil:fossil/dino_eggs",
+  "criteria": {
+    "fossil:acrocanthosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:acrocanthosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:alligator_gar": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:alligator_gar"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:allosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:allosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:ankylosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:ankylosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:aquilolamna": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:aquilolamna"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:arthropleura": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:arthropleura"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:beluga_sturgeon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:beluga_sturgeon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:brachiosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:brachiosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:ceratosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:ceratosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:citipati": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:citipati"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:coelacanth": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:coelacanth"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:compsognathus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:compsognathus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:confuciusornis": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:confuciusornis"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:crassigyrinus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:crassigyrinus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:deinonychus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:deinonychus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:desmatosuchus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:desmatosuchus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:dicranurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:dicranurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:dilophosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:dilophosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:dimetrodon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:dimetrodon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:dimorphodon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:dimorphodon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:diplocaulus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:diplocaulus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:diplodocus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:diplodocus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:dodo": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:dodo"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:dryosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:dryosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:edaphosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:edaphosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:falcarius": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:falcarius"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:gallimimus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:gallimimus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:gastonia": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:gastonia"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:gastornis": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:gastornis"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:henodus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:henodus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:hybodus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:hybodus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:ichthyosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:ichthyosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:kelenken": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:kelenken"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:liopleurodon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:liopleurodon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:lonchodomas": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:lonchodomas"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:longnose_gar": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:longnose_gar"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:megalania": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:megalania"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:megalodon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:megalodon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:megalograptus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:megalograptus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:meganeura": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:meganeura"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:mosasaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:mosasaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:nautilus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:nautilus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:ornitholestes": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:ornitholestes"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:pachycephalosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:pachycephalosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:pachyrhinosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:pachyrhinosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:parasaurolophus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:parasaurolophus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:phorusrhacos": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:phorusrhacos"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:plesiosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:plesiosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:postosuchus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:postosuchus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:protoceratops": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:protoceratops"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:psittacosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:psittacosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:pteranodon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:pteranodon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:quetzalcoatlus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:quetzalcoatlus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:sarcosuchus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:sarcosuchus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:sauropelta": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:sauropelta"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:scotoharpes": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:scotoharpes"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:shovelnose_sturgeon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:shovelnose_sturgeon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:spinosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:spinosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:stegosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:stegosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:tenontosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:tenontosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:therizinosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:therizinosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:tiktaalik": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:tiktaalik"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:titanis": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:titanis"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:triceratops": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:triceratops"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:tyrannosaurus": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:tyrannosaurus"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:utahraptor": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:utahraptor"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:velociraptor": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:velociraptor"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:walliserops": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:walliserops"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    },
+    "fossil:white_sturgeon": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "fossil:white_sturgeon"
+            }
+          }
+        ]
+      },
+      "trigger": "fossil:incubate_egg"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.fossil.all_eggs.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "components": {
+        "minecraft:custom_model_data": 1
+      },
+      "count": 1,
+      "id": "fossil:egg_item_tyrannosaurus"
+    },
+    "title": {
+      "translate": "advancements.fossil.all_eggs.title"
+    }
+  },
+  "requirements": [
+    [
+      "fossil:acrocanthosaurus"
+    ],
+    [
+      "fossil:alligator_gar"
+    ],
+    [
+      "fossil:allosaurus"
+    ],
+    [
+      "fossil:ankylosaurus"
+    ],
+    [
+      "fossil:aquilolamna"
+    ],
+    [
+      "fossil:arthropleura"
+    ],
+    [
+      "fossil:beluga_sturgeon"
+    ],
+    [
+      "fossil:brachiosaurus"
+    ],
+    [
+      "fossil:ceratosaurus"
+    ],
+    [
+      "fossil:citipati"
+    ],
+    [
+      "fossil:coelacanth"
+    ],
+    [
+      "fossil:compsognathus"
+    ],
+    [
+      "fossil:confuciusornis"
+    ],
+    [
+      "fossil:crassigyrinus"
+    ],
+    [
+      "fossil:deinonychus"
+    ],
+    [
+      "fossil:desmatosuchus"
+    ],
+    [
+      "fossil:dicranurus"
+    ],
+    [
+      "fossil:dilophosaurus"
+    ],
+    [
+      "fossil:dimetrodon"
+    ],
+    [
+      "fossil:dimorphodon"
+    ],
+    [
+      "fossil:diplocaulus"
+    ],
+    [
+      "fossil:diplodocus"
+    ],
+    [
+      "fossil:dodo"
+    ],
+    [
+      "fossil:dryosaurus"
+    ],
+    [
+      "fossil:edaphosaurus"
+    ],
+    [
+      "fossil:falcarius"
+    ],
+    [
+      "fossil:gallimimus"
+    ],
+    [
+      "fossil:gastonia"
+    ],
+    [
+      "fossil:gastornis"
+    ],
+    [
+      "fossil:henodus"
+    ],
+    [
+      "fossil:hybodus"
+    ],
+    [
+      "fossil:ichthyosaurus"
+    ],
+    [
+      "fossil:kelenken"
+    ],
+    [
+      "fossil:liopleurodon"
+    ],
+    [
+      "fossil:lonchodomas"
+    ],
+    [
+      "fossil:longnose_gar"
+    ],
+    [
+      "fossil:megalania"
+    ],
+    [
+      "fossil:megalodon"
+    ],
+    [
+      "fossil:megalograptus"
+    ],
+    [
+      "fossil:meganeura"
+    ],
+    [
+      "fossil:mosasaurus"
+    ],
+    [
+      "fossil:nautilus"
+    ],
+    [
+      "fossil:ornitholestes"
+    ],
+    [
+      "fossil:pachycephalosaurus"
+    ],
+    [
+      "fossil:pachyrhinosaurus"
+    ],
+    [
+      "fossil:parasaurolophus"
+    ],
+    [
+      "fossil:phorusrhacos"
+    ],
+    [
+      "fossil:plesiosaurus"
+    ],
+    [
+      "fossil:postosuchus"
+    ],
+    [
+      "fossil:protoceratops"
+    ],
+    [
+      "fossil:psittacosaurus"
+    ],
+    [
+      "fossil:pteranodon"
+    ],
+    [
+      "fossil:quetzalcoatlus"
+    ],
+    [
+      "fossil:sarcosuchus"
+    ],
+    [
+      "fossil:sauropelta"
+    ],
+    [
+      "fossil:scotoharpes"
+    ],
+    [
+      "fossil:shovelnose_sturgeon"
+    ],
+    [
+      "fossil:spinosaurus"
+    ],
+    [
+      "fossil:stegosaurus"
+    ],
+    [
+      "fossil:white_sturgeon"
+    ],
+    [
+      "fossil:tenontosaurus"
+    ],
+    [
+      "fossil:therizinosaurus"
+    ],
+    [
+      "fossil:tiktaalik"
+    ],
+    [
+      "fossil:titanis"
+    ],
+    [
+      "fossil:triceratops"
+    ],
+    [
+      "fossil:tyrannosaurus"
+    ],
+    [
+      "fossil:utahraptor"
+    ],
+    [
+      "fossil:velociraptor"
+    ],
+    [
+      "fossil:walliserops"
+    ]
+  ],
+  "rewards": {
+    "experience": 1000
+  },
+  "sends_telemetry_event": true
+}

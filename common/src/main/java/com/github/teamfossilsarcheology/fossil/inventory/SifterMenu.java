@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import org.jetbrains.annotations.NotNull;
 
 public class SifterMenu extends AbstractContainerMenu {
@@ -64,7 +65,7 @@ public class SifterMenu extends AbstractContainerMenu {
                 if (!moveItemStackTo(current, sifterSlots, bottomRowEnd, true)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (ModRecipes.getSifterRecipeForItem(new SimpleContainer(itemStack), player.level) != null) {
+            } else if (ModRecipes.getSifterRecipeForItem(new SingleRecipeInput(itemStack), player.level()) != null) {
                 if (!moveItemStackTo(current, 0, sifterSlots, false)) {
                     return ItemStack.EMPTY;
                 }

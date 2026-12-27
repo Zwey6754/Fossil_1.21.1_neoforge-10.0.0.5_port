@@ -1,6 +1,5 @@
 package com.github.teamfossilsarcheology.fossil.block.custom_blocks;
 
-import com.github.teamfossilsarcheology.fossil.world.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -8,21 +7,22 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
-import java.util.Random;
 
 public class HomePortal extends HalfTransparentBlock {
     public HomePortal(Properties properties) {
@@ -31,41 +31,43 @@ public class HomePortal extends HalfTransparentBlock {
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!entity.isPassenger() && !entity.isVehicle() && entity.canChangeDimensions()) {
+        Level entityLevel = entity.level();
+        MinecraftServer server = entityLevel.getServer();
+        if (server == null) {
+            return;
+        }
+        ServerLevel overworld = server.getLevel(Level.OVERWORLD);
+        if (overworld == null) {
+            return;
+        }
+        if (!entity.isPassenger() && !entity.isVehicle() && entity.canChangeDimensions(entityLevel, overworld)) {
             if (entity.isOnPortalCooldown()) {
                 entity.setPortalCooldown();
                 return;
             }
-            if (!entity.level.isClientSide && !pos.equals(entity.portalEntrancePos)) {
-                entity.portalEntrancePos = pos.immutable();
-            }
-            MinecraftServer server = entity.level.getServer();
-            if (server != null) {
-                ServerLevel overworld = server.getLevel(Level.OVERWORLD);
+            if (!entityLevel.isClientSide) {
                 entity.setPortalCooldown();
                 ServerLevel targetLevel = overworld;
                 Vec3 target = null;
                 if (entity instanceof ServerPlayer player && player.getRespawnPosition() != null) {
-                    ServerLevel respawnLevel = server.getLevel(player.getRespawnDimension());
-                    if (respawnLevel != null) {
-                        Optional<Vec3> respawnPos = Player.findRespawnPositionAndUseSpawnBlock(respawnLevel, player.getRespawnPosition(), player.getRespawnAngle(), player.isRespawnForced(), true);
-                        if (respawnPos.isPresent()) {
-                            targetLevel = respawnLevel;
-                            target = respawnPos.get();
-                        }
+                    DimensionTransition transition = player.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING);
+                    if (transition != null) {
+                        targetLevel = transition.newLevel();
+                        target = transition.pos();
                     }
                 }
                 if (target == null) {
                     BlockPos spawnPoint = overworld.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, overworld.getSharedSpawnPos());
                     target = new Vec3(spawnPoint.getX() + 0.5, spawnPoint.getY(), spawnPoint.getZ() + 0.5);
                 }
-                ModDimensions.changeDimension(entity, targetLevel, new PortalInfo(target, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot()));
+                entity.changeDimension(new DimensionTransition(targetLevel, target, entity.getDeltaMovement(),
+                        entity.getYRot(), entity.getXRot(), DimensionTransition.DO_NOTHING));
             }
         }
     }
 
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, Random random) {
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(100) == 0) {
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.5f, random.nextFloat() * 0.4f + 0.8f, false);
         }
@@ -89,7 +91,7 @@ public class HomePortal extends HalfTransparentBlock {
     }
 
     @Override
-    public @NotNull ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    public @NotNull ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return ItemStack.EMPTY;
     }
 

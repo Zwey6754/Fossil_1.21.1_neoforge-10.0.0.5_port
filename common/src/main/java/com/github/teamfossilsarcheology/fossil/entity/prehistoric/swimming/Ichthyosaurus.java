@@ -33,11 +33,6 @@ public class Ichthyosaurus extends PrehistoricSwimmingBucketable {
         return PrehistoricEntityInfo.ICHTHYOSAURUS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.5f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

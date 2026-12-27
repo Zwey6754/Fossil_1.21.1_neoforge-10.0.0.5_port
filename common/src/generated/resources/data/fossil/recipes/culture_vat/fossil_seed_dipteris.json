@@ -1,7 +1,0 @@
-{
-  "type": "fossil:culture_vat",
-  "input": {
-    "item": "fossil:fossil_seed_dipteris"
-  },
-  "result": "fossil:seed_dipteris"
-}

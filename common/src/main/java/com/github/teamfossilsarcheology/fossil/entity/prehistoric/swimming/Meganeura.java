@@ -23,10 +23,10 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -46,17 +46,16 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.AnimationBuilder;
-import software.bernie.geckolib3.core.builder.ILoopType;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.PlayState;
 
 import java.util.Optional;
-import java.util.Random;
 
-import static software.bernie.geckolib3.core.builder.ILoopType.EDefaultLoopTypes.LOOP;
-import static software.bernie.geckolib3.core.builder.ILoopType.EDefaultLoopTypes.PLAY_ONCE;
+import static software.bernie.geckolib.animation.Animation.LoopType.LOOP;
+import static software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE;
 
 
 public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnimal {
@@ -69,8 +68,8 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
     public static final EntityDataAccessor<Direction> ATTACHED_FACE = SynchedEntityData.defineId(Meganeura.class, EntityDataSerializers.DIRECTION);
     public static final EntityDataAccessor<Boolean> ATTACHED = SynchedEntityData.defineId(Meganeura.class, EntityDataSerializers.BOOLEAN);
     private final MeganeuraAttachSystem attachSystem = registerSystem(new MeganeuraAttachSystem(this));
-    private final PathNavigation flightNav = new FlyingPathNavigation(this, level);
-    private final PathNavigation amphibiousNav = new AmphibiousPathNavigation<>(this, level);
+    private final PathNavigation flightNav = new FlyingPathNavigation(this, level());
+    private final PathNavigation amphibiousNav = new AmphibiousPathNavigation<>(this, level());
     private final MoveControl flightMoveControl = new MeganeuraFlyingMoveControl(this);
     private final MoveControl aquaticMoveControl = new CustomSwimMoveControl<>(this);
     private final MoveControl landMoveControl = new SmoothTurningMoveControl(this);
@@ -112,13 +111,13 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
     }
 
     @Override
-    public void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(ATTACHED_X, 0f);
-        entityData.define(ATTACHED_Y, 0f);
-        entityData.define(ATTACHED_Z, 0f);
-        entityData.define(ATTACHED_FACE, Direction.UP);
-        entityData.define(ATTACHED, false);
+    public void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ATTACHED_X, 0f);
+        builder.define(ATTACHED_Y, 0f);
+        builder.define(ATTACHED_Z, 0f);
+        builder.define(ATTACHED_FACE, Direction.UP);
+        builder.define(ATTACHED, false);
     }
 
     @Override
@@ -149,7 +148,7 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source == DamageSource.IN_WALL) {
+        if (source == damageSources().inWall()) {
             return false;
         }
         boolean hurt = super.hurt(source, amount);
@@ -160,11 +159,11 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (usesAttachHitBox()) {
-            return super.getDimensions(poseIn).scale(1, 2);
+            return super.getDefaultDimensions(poseIn).scale(1, 2);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -185,7 +184,7 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
         if (isInWater()) {
             timeInWater++;
             timeOnLand = 0;
-        } else if (onGround) {
+        } else if (onGround()) {
             timeInWater = 0;
             timeOnLand++;
         }
@@ -204,16 +203,6 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
     }
 
     @Override
-    public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
-        if (Thread.currentThread().getStackTrace()[2].getClassName().contains("SpawnEntityPacket")) {
-            //TODO: Bug in Architectury. Is removed in 1.19
-            super.absMoveTo(x, y, z, xRot, yRot);
-        } else {
-            super.absMoveTo(x, y, z, yRot, xRot);
-        }
-    }
-
-    @Override
     protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
 
     }
@@ -224,7 +213,7 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
     }
 
     public boolean isFlying() {
-        return !isOnGround() && !attachSystem.isAttached();
+        return !onGround() && !attachSystem.isAttached();
     }
 
     private void switchNavigator() {
@@ -260,7 +249,7 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
                     moveControl = aquaticMoveControl;
                     lookControl = new SmoothSwimmingLookControl(this, 20);
                     navigation = amphibiousNav;
-                } else if (!isInWater() && isOnGround()) {
+                } else if (!isInWater() && onGround()) {
                     //Baby start walking
                     moveControl = landMoveControl;
                     lookControl = new LookControl(this);
@@ -299,10 +288,9 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
         return !isBaby();
     }
 
-    @Override
-    public boolean canBreatheUnderwater() {
-        return isBaby();
-    }
+    //1.21.1: LivingEntity#canBreatheUnderwater() is now final (reads the can_breathe_under_water entity_type tag).
+    //Babies used to breathe underwater while adults fly — that conditional can't be expressed by a static tag.
+    //TODO(Phase 5): re-implement baby-only underwater breathing (e.g. via custom air-supply handling).
 
     @Override
     public boolean isAmphibious() {
@@ -329,10 +317,7 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
         return isBaby() ? PrehistoricEntityInfoAI.Moving.SEMI_AQUATIC : PrehistoricEntityInfoAI.Moving.FLIGHT;
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.ARTHROPOD;
-    }
+    // PORT TODO (Phase 4): vanilla MobType removed in 1.21.1; add to minecraft:arthropod entity_type tag.
 
     @Nullable
     @Override
@@ -358,15 +343,15 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
     }
 
     @Override
-    public void registerControllers(AnimationData data) {
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
         AnimationLogic<Prehistoric> animationLogic = getAnimationLogic();
-        var ctrl = new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 5, event -> {
-            AnimationController<Meganeura> controller = event.getController();
-            if (animationLogic.tryNextAnimation(controller)) {
+        var ctrl = new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 5, state -> {
+            AnimationController<Meganeura> controller = state.getController();
+            if (animationLogic.tryNextAnimation(state, controller)) {
                 return PlayState.CONTINUE;
             }
             Optional<AnimationLogic.ActiveAnimationInfo> activeAnimation = animationLogic.getActiveAnimation(controller.getName());
-            ILoopType loopType = null;
+            Animation.LoopType loopType = null;
             if (activeAnimation.isPresent() && activeAnimation.get().forced() && !animationLogic.isAnimationDone(controller.getName())) {
                 loopType = activeAnimation.get().loop() ? LOOP : PLAY_ONCE;
             } else {
@@ -374,7 +359,7 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
                     animationLogic.addActiveAnimation(controller.getName(), AnimationCategory.SLEEP);
                 } else if (sitSystem.isSitting()) {
                     animationLogic.addActiveAnimation(controller.getName(), AnimationCategory.SIT);
-                } else if (event.isMoving()) {
+                } else if (getAnimationLogic().isMoving()) {
                     if (isBaby()) {
                         if (isInWater()) {
                             animationLogic.addActiveAnimation(controller.getName(), AnimationCategory.SWIM);
@@ -399,14 +384,14 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
                 if (loopType == null) {
                     loopType = newAnimation.get().loop() ? LOOP : PLAY_ONCE;
                 }
-                controller.setAnimation(new AnimationBuilder().addAnimation(newAnimation.get().animationName(), loopType));
+                controller.setAnimation(RawAnimation.begin().then(newAnimation.get().animationName(), loopType));
             }
             return PlayState.CONTINUE;
         });
-        data.addAnimationController(ctrl);
-        data.addAnimationController(new PausableAnimationController<>(
+        controllerRegistrar.add(ctrl);
+        controllerRegistrar.add(new PausableAnimationController<>(
                 this, AnimationLogic.ATTACK_CTRL, 0, getAnimationLogic()::attackPredicate));
-        registerEatController(data);
+        registerEatController(controllerRegistrar);
     }
 
     class MeganeuraSleepSystem extends SleepSystem {
@@ -447,8 +432,8 @@ public class Meganeura extends Prehistoric implements FlyingAnimal, SwimmingAnim
         @Override
         protected @Nullable Vec3 getPosition() {
             if (meganeura.attachSystem.getAttachCooldown() == 0) {
-                Random random = meganeura.random;
-                Level level = mob.level;
+                RandomSource random = meganeura.random;
+                Level level = mob.level();
                 for (int i = 0; i < 5; i++) {
                     BlockPos blockPos = mob.blockPosition().offset(random.nextInt(16) - 8, random.nextInt(10) - 2, random.nextInt(16) - 8);
                     BlockHitResult hitResult = level.clip(new ClipContext(mob.getEyePosition(), Vec3.atCenterOf(blockPos), ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, mob));

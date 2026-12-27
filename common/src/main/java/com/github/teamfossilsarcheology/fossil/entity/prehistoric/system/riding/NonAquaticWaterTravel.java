@@ -25,7 +25,7 @@ public class NonAquaticWaterTravel {
         } else if (rider instanceof Player) {
             dino.setDeltaMovement(Vec3.ZERO);
         }
-        dino.calculateEntityAnimation(dino, dino instanceof FlyingAnimal);
+        dino.calculateEntityAnimation(dino instanceof FlyingAnimal);
     }
 
     private static Vec3 calculateMoveDelta(Prehistoric dino, ClientRidingSystem ridingSystem, double direction) {

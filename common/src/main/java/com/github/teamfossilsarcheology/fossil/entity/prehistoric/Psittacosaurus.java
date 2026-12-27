@@ -22,11 +22,6 @@ public class Psittacosaurus extends Prehistoric {
         return PrehistoricEntityInfo.PSITTACOSAURUS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return (wasTouchingWater ? getBbHeight() * 0.8f : super.getStandingEyeHeight(pose, dimensions));
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

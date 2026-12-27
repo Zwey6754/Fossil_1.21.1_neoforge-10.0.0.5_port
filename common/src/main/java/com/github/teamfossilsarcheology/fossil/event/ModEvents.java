@@ -21,20 +21,18 @@ import com.github.teamfossilsarcheology.fossil.sounds.ModSounds;
 import com.github.teamfossilsarcheology.fossil.tags.ModEntityTypeTags;
 import com.github.teamfossilsarcheology.fossil.world.dimension.ModDimensions;
 import dev.architectury.event.EventResult;
-import dev.architectury.event.events.common.BlockEvent;
+import dev.architectury.event.events.common.*;
 import dev.architectury.event.events.common.EntityEvent;
-import dev.architectury.event.events.common.InteractionEvent;
-import dev.architectury.event.events.common.LifecycleEvent;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.BlockSource;
+import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
@@ -47,13 +45,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
-import java.util.Random;
 
 public class ModEvents {
-    private static final Component ANU_BREAK_BLOCK = new TranslatableComponent("entity.fossil.anu.break_block");
+    private static final Component ANU_BREAK_BLOCK = Component.translatable("entity.fossil.anu.break_block");
 
     public static void init() {
         EntityEvent.ADD.register((entity, level) -> {
@@ -62,6 +63,12 @@ public class ModEvents {
                         living -> living instanceof Prehistoric prehistoric && prehistoric.data().diet().canEat(FoodType.MEAT)));
             }
             return EventResult.pass();
+        });
+        LootEvent.MODIFY_LOOT_TABLE.register((id, context, builtin) -> {
+            if (builtin && BuiltInLootTables.DESERT_PYRAMID.equals(id)) {
+                context.addPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.SCARAB_UPGRADE_SMITHING_TEMPLATE.get()))
+                        .when(LootItemRandomChanceCondition.randomChance(0.03f)));
+            }
         });
         BlockEvent.PLACE.register((level, pos, state, entity) -> testAnuBlockInteraction(level, entity, state, true));
         BlockEvent.BREAK.register((level, pos, state, player, xp) -> testAnuBlockInteraction(level, player, state, false));
@@ -86,9 +93,9 @@ public class ModEvents {
                 @Override
                 public @NotNull ItemStack execute(BlockSource source, ItemStack stack) {
                     DispensibleContainerItem dispensibleContainerItem = (DispensibleContainerItem) ModItems.TAR_BUCKET.get();
-                    BlockPos blockPos = source.getPos().relative(source.getBlockState().getValue(DispenserBlock.FACING));
-                    if (dispensibleContainerItem.emptyContents(null, source.getLevel(), blockPos, null)) {
-                        dispensibleContainerItem.checkExtraContent(null, source.getLevel(), stack, blockPos);
+                    BlockPos blockPos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+                    if (dispensibleContainerItem.emptyContents(null, source.level(), blockPos, null)) {
+                        dispensibleContainerItem.checkExtraContent(null, source.level(), stack, blockPos);
                         return new ItemStack(Items.BUCKET);
                     } else {
                         return defaultDispenseItemBehavior.dispense(source, stack);
@@ -109,21 +116,21 @@ public class ModEvents {
                         if (!player.getAbilities().instabuild) {
                             stack.shrink(1);
                         }
-                        animal.gameEvent(GameEvent.MOB_INTERACT, animal.eyeBlockPosition());
+                        animal.gameEvent(GameEvent.ENTITY_INTERACT, player);
                     } else {
-                        Random random = player.getRandom();
+                        RandomSource random = player.getRandom();
                         for (int i = 0; i < 7; i++) {
                             double x = animal.getX() + random.nextFloat() * animal.getBbWidth() * 2 - animal.getBbWidth();
                             double y = animal.getY() + 0.5 + random.nextFloat() * animal.getBbHeight();
                             double z = animal.getZ() + random.nextFloat() * animal.getBbWidth() * 2 - animal.getBbWidth();
-                            player.level.addParticle(ParticleTypes.SMOKE, x, y, z, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
+                            player.level().addParticle(ParticleTypes.SMOKE, x, y, z, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
                         }
                     }
                     return EventResult.interruptTrue();
                 }
             } else if (stack.is(ModItems.WHIP.get())) {
-                if (!player.level.isClientSide && player.isPassenger() && player.getVehicle() == entity) {
-                    stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+                if (!player.level().isClientSide && player.isPassenger() && player.getVehicle() == entity) {
+                    stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
                     player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
                     player.playSound(ModSounds.WHIP.get(), 1, 1);
                     return EventResult.interruptTrue();
@@ -146,12 +153,12 @@ public class ModEvents {
         if (!place && isBreakableInAnuLair(state)) {
             return EventResult.pass();
         }
-        AnuBoss.AnuLair anuLair = serverLevel.getDataStorage().get(c -> new AnuBoss.AnuLair(), "anu_lair");
+        AnuBoss.AnuLair anuLair = serverLevel.getDataStorage().get(AnuBoss.AnuLair.factory(), "anu_lair");
         if (anuLair != null && anuLair.isAnuKilled()) {
             return EventResult.pass();
         }
         if (entity instanceof Player player) {
-            if (player.isCreative()) {
+            if (player.isCreative() || serverLevel.getServer().getProfilePermissions(player.getGameProfile()) >= serverLevel.getServer().getOperatorUserPermissionLevel()) {
                 return EventResult.pass();
             }
             player.displayClientMessage(ANU_BREAK_BLOCK, true);
@@ -176,17 +183,17 @@ public class ModEvents {
     }
 
     public static void growEntity(EntityInfo embryo, LivingEntity parent) {
-        Random random = parent.level.random;
-        if (parent.level.isClientSide) {
+        RandomSource random = parent.level().random;
+        if (parent.level().isClientSide) {
             for (int i = 0; i < 7; ++i) {
                 double d = random.nextGaussian() * 0.02;
                 double e = random.nextGaussian() * 0.02;
                 double f = random.nextGaussian() * 0.02;
-                parent.level.addParticle(ParticleTypes.HEART, parent.getRandomX(1.0), parent.getRandomY() + 0.5, parent.getRandomZ(1.0), d, e, f);
+                parent.level().addParticle(ParticleTypes.HEART, parent.getRandomX(1.0), parent.getRandomY() + 0.5, parent.getRandomZ(1.0), d, e, f);
             }
             return;
         }
-        ServerLevel level = (ServerLevel) parent.level;
+        ServerLevel level = (ServerLevel) parent.level();
         Entity newEntity = embryo.entityType().create(level);
         int result = random.nextInt(100);
         if (newEntity instanceof AbstractHorse newHorse) {
@@ -201,7 +208,7 @@ public class ModEvents {
                     newEntity = parentHorse.getBreedOffspring(level, parentHorse);
                 }
             } else {
-                newHorse.finalizeSpawn(level, level.getCurrentDifficultyAt(newHorse.blockPosition()), MobSpawnType.BREEDING, null, null);
+                newHorse.finalizeSpawn(level, level.getCurrentDifficultyAt(newHorse.blockPosition()), MobSpawnType.BREEDING, null);
             }
         } else if (newEntity instanceof Quagga newQuagga) {
             double health = parent.getAttribute(Attributes.MAX_HEALTH).getBaseValue() + newQuagga.getAttribute(Attributes.MAX_HEALTH).getBaseValue() + newQuagga.getAttribute(Attributes.MAX_HEALTH).getBaseValue();
@@ -213,7 +220,7 @@ public class ModEvents {
             if (parent.getClass().equals(newEntity.getClass())) {
                 newEntity = ((AgeableMob) parent).getBreedOffspring(level, (AgeableMob) parent);
             } else {
-                ageableMob.finalizeSpawn(level, level.getCurrentDifficultyAt(parent.blockPosition()), MobSpawnType.BREEDING, null, null);
+                ageableMob.finalizeSpawn(level, level.getCurrentDifficultyAt(parent.blockPosition()), MobSpawnType.BREEDING, null);
             }
         }
         if (newEntity instanceof Prehistoric prehistoric) {

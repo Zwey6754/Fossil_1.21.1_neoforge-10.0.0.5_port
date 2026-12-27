@@ -40,25 +40,25 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
             if (i < thickHeight) {
                 BlockPos eastPos = pos.offset(1, i, 0);
                 BlockState stateEast = level.getBlockState(eastPos);
-                if (stateEast.getMaterial().isReplaceable()) {
+                if (stateEast.canBeReplaced()) {
                     level.setBlock(eastPos, log, 19);
                 }
 
                 BlockPos westPos = pos.offset(-1, i, 0);
                 BlockState stateWest = level.getBlockState(westPos);
-                if (stateWest.getMaterial().isReplaceable()) {
+                if (stateWest.canBeReplaced()) {
                     level.setBlock(westPos, log, 19);
                 }
 
                 BlockPos southPos = pos.offset(0, i, 1);
                 BlockState stateSouth = level.getBlockState(southPos);
-                if (stateSouth.getMaterial().isReplaceable()) {
+                if (stateSouth.canBeReplaced()) {
                     level.setBlock(southPos, log, 19);
                 }
 
                 BlockPos northPos = pos.offset(0, i, -1);
                 BlockState stateNorth = level.getBlockState(northPos);
-                if (stateNorth.getMaterial().isReplaceable()) {
+                if (stateNorth.canBeReplaced()) {
                     level.setBlock(northPos, log, 19);
                 }
             }
@@ -88,7 +88,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 BlockPos leafPos = leafPositions.get(i);
                 BlockPos worldPos = pos.above(treeHeight - 2).offset(leafPos);
                 BlockState stateAtPos = level.getBlockState(worldPos);
-                if (stateAtPos.getMaterial().isReplaceable()) {
+                if (stateAtPos.canBeReplaced()) {
                     placeLeaf(level, pos.above(treeHeight - 2).offset(leafPos), leaves);
                 }
             }
@@ -107,7 +107,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(0, 0, -1 - i);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -115,7 +115,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength - 1; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(0, -1, -1 - i);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -124,7 +124,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(0, 0, 1 + i);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -132,7 +132,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength - 1; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(0, -1, 1 + i);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -144,7 +144,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(-1 - i, 0, 0);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -152,7 +152,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength - 1; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(-1 - i, -1, 0);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -161,7 +161,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(1 + i, 0, 0);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -169,7 +169,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
                 for (int i = 0; i < branchLength - 1; i++) {
                     BlockPos forkPos = pos.above(treeHeight + i).offset(1 + i, - 1, 0);
                     BlockState stateAtFork = level.getBlockState(forkPos);
-                    if (stateAtFork.getMaterial().isReplaceable()) {
+                    if (stateAtFork.canBeReplaced()) {
                         level.setBlock(forkPos, log, 19);
                     }
                 }
@@ -180,12 +180,12 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
 
             for (int i = 0; i < branchTrunkHeight; i++) {
                 BlockState stateAtFork1 = level.getBlockState(branchTop1.offset(0, -i - 1, 0));
-                if (stateAtFork1.getMaterial().isReplaceable()) {
+                if (stateAtFork1.canBeReplaced()) {
                     level.setBlock(branchTop1.offset(0, -i - 1, 0), log, 19);
                 }
 
                 BlockState stateAtFork2 = level.getBlockState(branchTop2.offset(0, -i - 1, 0));
-                if (stateAtFork2.getMaterial().isReplaceable()) {
+                if (stateAtFork2.canBeReplaced()) {
                     level.setBlock(branchTop2.offset(0, -i - 1, 0), log, 19);
                 }
             }
@@ -193,7 +193,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
             for (BlockPos leafOffset : TreeBranchLayouts.SIGILLARIA_LEAVES_B) {
                 BlockPos worldPos = branchTop1.offset(leafOffset).below().below();
                 BlockState stateAtPos = level.getBlockState(worldPos);
-                if (stateAtPos.getMaterial().isReplaceable()) {
+                if (stateAtPos.canBeReplaced()) {
                     placeLeaf(level, worldPos, leaves);
                 }
             }
@@ -201,7 +201,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
             for (BlockPos leafOffset : TreeBranchLayouts.SIGILLARIA_LEAVES_B) {
                 BlockPos worldPos = branchTop2.offset(leafOffset).below().below();
                 BlockState stateAtPos = level.getBlockState(worldPos);
-                if (stateAtPos.getMaterial().isReplaceable()) {
+                if (stateAtPos.canBeReplaced()) {
                     placeLeaf(level, worldPos, leaves);
                 }
             }
@@ -252,7 +252,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
             BlockPos leafPos = leafPositions.get(i);
             BlockPos worldPos = pos.above(treeHeight - 2).offset(leafPos);
             BlockState stateAtPos = level.getBlockState(worldPos);
-            if (stateAtPos.getMaterial().isReplaceable()) {
+            if (stateAtPos.canBeReplaced()) {
                 placeLeaf(level, pos.above(treeHeight - 2).offset(leafPos), leaves);
             }
         }
@@ -302,7 +302,7 @@ public class SigillariaTreeFeature extends CustomTreeFeature {
             BlockPos leafPos = leafPositions.get(i);
             BlockPos worldPos = pos.above(treeHeight - 1).offset(leafPos);
             BlockState stateAtPos = level.getBlockState(worldPos);
-            if (stateAtPos.getMaterial().isReplaceable()) {
+            if (stateAtPos.canBeReplaced()) {
                 placeLeaf(level, pos.above(treeHeight - 1).offset(leafPos), leaves);
             }
         }

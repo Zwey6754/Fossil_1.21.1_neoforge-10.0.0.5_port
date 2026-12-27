@@ -1,0 +1,29 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "minecraft:tropical_fish"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:axolotl_dna"
+      },
+      "weight": 2.5
+    },
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:polar_bear_dna"
+      },
+      "weight": 2.5
+    },
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:tropical_fish_dna"
+      },
+      "weight": 95.0
+    }
+  ]
+}

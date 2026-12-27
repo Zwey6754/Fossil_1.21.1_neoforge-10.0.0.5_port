@@ -9,7 +9,7 @@ import com.github.teamfossilsarcheology.fossil.entity.monster.Failuresaurus;
 import com.github.teamfossilsarcheology.fossil.inventory.CultureVatMenu;
 import com.github.teamfossilsarcheology.fossil.item.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
@@ -25,7 +25,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -55,9 +55,10 @@ public class CultureVatBlock extends CustomEntityBlock {
     }
 
     public void onFailedCultivation(Level level, BlockPos pos) {
-        List<Player> nearby = level.getEntitiesOfClass(Player.class, new AABB(pos.offset(-50, -50, -50), pos.offset(50, 50, 50)));
+        //1.21.1: AABB(BlockPos, BlockPos) removed → AABB.encapsulatingFullBlocks(...).
+        List<Player> nearby = level.getEntitiesOfClass(Player.class, AABB.encapsulatingFullBlocks(pos.offset(-50, -50, -50), pos.offset(50, 50, 50)));
         for (Player player : nearby) {
-            player.displayClientMessage(new TranslatableComponent("culture_vat.outBreak"), false);
+            player.displayClientMessage(Component.translatable("culture_vat.outBreak"), false);
         }
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -65,8 +66,8 @@ public class CultureVatBlock extends CustomEntityBlock {
             if (blockEntity.getBlockState().getValue(EMBRYO) == EmbryoType.PLANT) {
                 BlockState blockState = PrehistoricPlantInfo.MUTANT_PLANT.getPlantBlock().defaultBlockState();
                 level.setBlockAndUpdate(pos, blockState);
-                if (level.getBlockState(pos.above()).getMaterial().isReplaceable()) {
-                    level.setBlockAndUpdate(pos.above(), blockState.setValue(TallFlowerBlock.HALF, DoubleBlockHalf.UPPER));
+                if (level.getBlockState(pos.above()).canBeReplaced()) {
+                    level.setBlockAndUpdate(pos.above(), blockState.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
                 }
             } else if (blockEntity.getBlockState().getValue(EMBRYO) == EmbryoType.TREE) {
                 level.setBlockAndUpdate(pos, ModBlocks.MUTANT_TREE_SAPLING.get().defaultBlockState());
@@ -132,11 +133,6 @@ public class CultureVatBlock extends CustomEntityBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(EMBRYO);
-    }
-
-    @Override
-    public @NotNull RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
     }
 
     @Override

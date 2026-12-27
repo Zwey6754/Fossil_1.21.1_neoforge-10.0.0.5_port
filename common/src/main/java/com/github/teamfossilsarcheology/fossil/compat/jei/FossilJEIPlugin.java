@@ -73,7 +73,7 @@ public class FossilJEIPlugin implements IModPlugin {
         registration.addGuiContainerHandler(CreativeModeInventoryScreen.class, new IGuiContainerHandler<>() {
             @Override
             public @NotNull List<Rect2i> getGuiExtraAreas(@NotNull CreativeModeInventoryScreen screen) {
-                if (screen.getSelectedTab() == ModTabs.FA_MOB_ITEM_TAB.getId() || screen.getSelectedTab() == ModTabs.FA_BLOCK_TAB.getId()) {
+                if (CreativeModeInventoryScreen.selectedTab == ModTabs.FA_MOB_ITEM_TAB.get() || CreativeModeInventoryScreen.selectedTab == ModTabs.FA_BLOCK_TAB.get()) {
                     int leftPos = (screen.width - 195) / 2;
                     int topPos = (screen.height - 125) / 2;
                     return List.of(new Rect2i(leftPos - 26, topPos, 26, 118), new Rect2i(leftPos + 195, topPos, 28, 118));

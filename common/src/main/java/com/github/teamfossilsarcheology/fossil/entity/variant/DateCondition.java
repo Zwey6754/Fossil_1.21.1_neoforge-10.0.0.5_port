@@ -4,13 +4,13 @@ import com.google.gson.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.util.RandomSource;
 
 import java.lang.reflect.Type;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.ZonedDateTime;
 import java.util.Objects;
-import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -46,8 +46,8 @@ public class DateCondition extends VariantCondition {
         sessionSeed = ThreadLocalRandom.current().nextLong();
     }
 
-    public static Random sessionRandom(UUID entity) {
-        return new Random(sessionSeed ^ entity.getMostSignificantBits() ^ entity.getLeastSignificantBits());
+    public static RandomSource sessionRandom(UUID entity) {
+        return RandomSource.create(sessionSeed ^ entity.getMostSignificantBits() ^ entity.getLeastSignificantBits());
     }
 
     @Override
@@ -62,7 +62,7 @@ public class DateCondition extends VariantCondition {
      * @param permanent whether the condition should be permanent or temporary
      * @return {@code true} if the date matches and the random check succeeds
      */
-    public boolean test(Random random, ZonedDateTime now, boolean permanent) {
+    public boolean test(RandomSource random, ZonedDateTime now, boolean permanent) {
         if (this.permanent != permanent || random.nextDouble() > chance) {
             return false;
         }

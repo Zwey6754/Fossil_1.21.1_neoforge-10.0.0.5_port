@@ -1,7 +1,7 @@
 package com.github.teamfossilsarcheology.fossil.network.debug;
 
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
@@ -32,7 +32,7 @@ public class C2SDiscardMessage {
             if (!MessageHandler.canUseDebug(player)) {
                 return;
             }
-            if (player.level instanceof ServerLevel serverLevel) {
+            if (player.level() instanceof ServerLevel serverLevel) {
                 if (entityId == -1) {
                     var list = StreamSupport.stream(serverLevel.getAllEntities().spliterator(), false)
                             .filter(entity -> !(entity instanceof Player)).toList();
@@ -45,7 +45,7 @@ public class C2SDiscardMessage {
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(C2SDiscardMessage.class, C2SDiscardMessage::write, C2SDiscardMessage::new, C2SDiscardMessage::apply);
     }
 }

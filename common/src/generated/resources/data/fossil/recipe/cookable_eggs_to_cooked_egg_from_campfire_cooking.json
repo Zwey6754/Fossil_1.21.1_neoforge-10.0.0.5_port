@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "cookingtime": 600,
+  "experience": 0.7,
+  "ingredient": {
+    "tag": "fossil:cookable_eggs"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:cooked_egg"
+  }
+}

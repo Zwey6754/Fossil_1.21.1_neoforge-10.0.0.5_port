@@ -4,6 +4,7 @@ import com.github.teamfossilsarcheology.fossil.block.ModBlocks;
 import com.github.teamfossilsarcheology.fossil.block.custom_blocks.AnuBarrierOriginBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -23,7 +24,7 @@ public class AnuBarrierBlockEntity extends BlockEntity {
     public static final int STATE_ENABLED = 1;
     public static final int STATE_GROWING = 2;
     public static final int STATE_SHRINKING = 3;
-    public static float duration = 20 * 3f;
+    public static final float DURATION = 20f * 3f;
     public int radius = 1;
     public int height = 1;
     private int state = STATE_DISABLED;
@@ -44,7 +45,7 @@ public class AnuBarrierBlockEntity extends BlockEntity {
     private static void tick(AnuBarrierBlockEntity blockEntity) {
         if (blockEntity.state == STATE_GROWING) {
             blockEntity.barrierTimer++;
-            if (blockEntity.barrierTimer > duration) {
+            if (blockEntity.barrierTimer > DURATION) {
                 blockEntity.state = STATE_ENABLED;
                 blockEntity.setChanged();
             }
@@ -66,8 +67,8 @@ public class AnuBarrierBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         tag.putInt("Height", height);
         tag.putInt("Radius", radius);
         tag.putInt("State", state);
@@ -75,8 +76,8 @@ public class AnuBarrierBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         height = tag.getInt("Height");
         radius = tag.getInt("Radius");
         state = tag.getInt("State");
@@ -84,8 +85,8 @@ public class AnuBarrierBlockEntity extends BlockEntity {
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     @Nullable

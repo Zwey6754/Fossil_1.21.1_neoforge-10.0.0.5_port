@@ -1,0 +1,27 @@
+{
+  "parent": "fossil:fossil/scarab_bow",
+  "criteria": {
+    "requirement": {
+      "trigger": "fossil:apex_defeated_by_scarab_bow"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.fossil.scarab_bow_apex.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "fossil:scarab_bow"
+    },
+    "title": {
+      "translate": "advancements.fossil.scarab_bow_apex.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

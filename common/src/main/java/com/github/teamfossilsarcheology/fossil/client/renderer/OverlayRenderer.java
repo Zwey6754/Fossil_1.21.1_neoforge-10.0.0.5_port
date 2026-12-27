@@ -7,9 +7,8 @@ import com.github.teamfossilsarcheology.fossil.item.ModItems;
 import com.github.teamfossilsarcheology.fossil.material.ModFluids;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector4f;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
@@ -17,13 +16,14 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-
-import static net.minecraft.client.gui.GuiComponent.blit;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 public class OverlayRenderer {
     private static final ResourceLocation ANCIENT_HELMET = FossilMod.location("textures/gui/ancient_helmet_blur.png");
     private static final ResourceLocation BONE_HELMET = FossilMod.location("textures/gui/bone_helmet_blur.png");
     private static final ResourceLocation TAR = FossilMod.location("textures/block/tar_still.png");
+    private static final ResourceLocation GUI_ICONS_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/icons.png");
     private static final int HUNGER_ICON_EMPTY = 16;
     private static final int HUNGER_ICON_FULL = 52;
     private static final int HUNGER_ICON_HALF = 61;
@@ -40,13 +40,13 @@ public class OverlayRenderer {
                 RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1);
                 RenderSystem.setShaderTexture(0, ancient ? ANCIENT_HELMET : BONE_HELMET);
                 Tesselator tesselator = Tesselator.getInstance();
-                BufferBuilder bufferbuilder = tesselator.getBuilder();
-                bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-                bufferbuilder.vertex(0.0, screenHeight, -90.0).uv(0.0f, 1.0f).endVertex();
-                bufferbuilder.vertex(screenWidth, screenHeight, -90.0).uv(1.0f, 1.0f).endVertex();
-                bufferbuilder.vertex(screenWidth, 0.0, -90.0).uv(1.0f, 0.0f).endVertex();
-                bufferbuilder.vertex(0.0, 0.0, -90.0).uv(0.0f, 0.0f).endVertex();
-                tesselator.end();
+                BufferBuilder bufferbuilder;
+                bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                bufferbuilder.addVertex((float)(0.0), (float)(screenHeight), (float)(-90.0)).setUv(0.0f, 1.0f);
+                bufferbuilder.addVertex((float)(screenWidth), (float)(screenHeight), (float)(-90.0)).setUv(1.0f, 1.0f);
+                bufferbuilder.addVertex((float)(screenWidth), (float)(0.0), (float)(-90.0)).setUv(1.0f, 0.0f);
+                bufferbuilder.addVertex((float)(0.0), (float)(0.0), (float)(-90.0)).setUv(0.0f, 0.0f);
+                BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
                 RenderSystem.disableBlend();
             }
         }
@@ -61,14 +61,14 @@ public class OverlayRenderer {
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.8f);
             Tesselator tesselator = Tesselator.getInstance();
-            BufferBuilder bufferbuilder = tesselator.getBuilder();
-            bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+            BufferBuilder bufferbuilder;
+            bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
             Matrix4f matrix4f = poseStack.last().pose();
-            vertex(bufferbuilder, matrix4f, -1, -1, -0.5f).uv(0, 1).endVertex();
-            vertex(bufferbuilder, matrix4f, 1, -1, -0.5f).uv(1, 1).endVertex();
-            vertex(bufferbuilder, matrix4f, 1, 1, -0.5f).uv(1, 0).endVertex();
-            vertex(bufferbuilder, matrix4f, -1, 1, -0.5f).uv(0, 0).endVertex();
-            tesselator.end();
+            vertex(bufferbuilder, matrix4f, -1, -1, -0.5f).setUv(0, 1);
+            vertex(bufferbuilder, matrix4f, 1, -1, -0.5f).setUv(1, 1);
+            vertex(bufferbuilder, matrix4f, 1, 1, -0.5f).setUv(1, 0);
+            vertex(bufferbuilder, matrix4f, -1, 1, -0.5f).setUv(0, 0);
+            BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
             RenderSystem.disableBlend();
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         }
@@ -76,11 +76,11 @@ public class OverlayRenderer {
 
     private static VertexConsumer vertex(BufferBuilder bufferBuilder, Matrix4f matrix4f, float x, float y, float z) {
         Vector4f vector4f = new Vector4f(x, y, z, 1);
-        vector4f.transform(matrix4f);
-        return bufferBuilder.vertex(vector4f.x(), vector4f.y(), vector4f.z());
+        matrix4f.transform(vector4f);
+        return bufferBuilder.addVertex(vector4f.x(), vector4f.y(), vector4f.z());
     }
 
-    public static void renderVehicleHungerBar(PoseStack poseStack, LivingEntity livingEntity, int screenWidth, int screenHeight, int blitOffset) {
+    public static void renderVehicleHungerBar(GuiGraphics guiGraphics, LivingEntity livingEntity, int screenWidth, int screenHeight) {
         //Place the bar above the vehicle heart rows (each row is 10px high)
         int heartRows = (int) Math.ceil(getVehicleMaxHearts(livingEntity) / 10.0);
         int yPos = screenHeight - 39 - heartRows * 10;
@@ -89,10 +89,10 @@ public class OverlayRenderer {
             //Vanilla renders the air bar directly above the vehicle hearts, so move the hunger bar one row further up
             yPos -= 10;
         }
-        renderVehicleHungerBarAt(poseStack, livingEntity, screenWidth, yPos, blitOffset);
+        renderVehicleHungerBarAt(guiGraphics, livingEntity, screenWidth, yPos);
     }
 
-    public static boolean renderVehicleHungerBarAt(PoseStack poseStack, LivingEntity livingEntity, int screenWidth, int yPos, int blitOffset) {
+    public static boolean renderVehicleHungerBarAt(GuiGraphics guiGraphics, LivingEntity livingEntity, int screenWidth, int yPos) {
         if (livingEntity instanceof Prehistoric dino) {
             int maxHunger = dino.getMaxHunger();
             if (maxHunger != 0) {
@@ -104,11 +104,11 @@ public class OverlayRenderer {
                 int count = (int) Math.floor(halfCount);
 
                 for (int i = 0; i < 10; i++) {
-                    blit(poseStack, x, yPos, blitOffset, HUNGER_ICON_EMPTY, 27, 9, 9, 256, 256);
+                    guiGraphics.blit(GUI_ICONS_LOCATION, x, yPos, HUNGER_ICON_EMPTY, 27, 9, 9, 256, 256);
                     if (i < count) {
-                        blit(poseStack, x, yPos, blitOffset, HUNGER_ICON_FULL, 27, 9, 9, 256, 256);
+                        guiGraphics.blit(GUI_ICONS_LOCATION, x, yPos, HUNGER_ICON_FULL, 27, 9, 9, 256, 256);
                     } else if (i == count && halfCount - count > 0.5) {
-                        blit(poseStack, x, yPos, blitOffset, HUNGER_ICON_HALF, 27, 9, 9, 256, 256);
+                        guiGraphics.blit(GUI_ICONS_LOCATION, x, yPos, HUNGER_ICON_HALF, 27, 9, 9, 256, 256);
                     }
                     x -= 8;
                 }

@@ -22,7 +22,7 @@ public class PosterItem extends Item {
     private final Poster.Variant variant;
 
     public PosterItem(Poster.Variant variant) {
-        super(new Item.Properties().tab(ModTabs.FA_OTHER_ITEM_TAB));
+        super(new Item.Properties().arch$tab(ModTabs.FA_OTHER_ITEM_TAB));
         this.variant = variant;
     }
 
@@ -38,9 +38,9 @@ public class PosterItem extends Item {
         }
         Level level = context.getLevel();
         Poster poster = new Poster(variant, level, placePos, direction);
-        CompoundTag compoundTag = itemStack.getTag();
-        if (compoundTag != null) {
-            EntityType.updateCustomEntityTag(level, player, poster, compoundTag);
+        net.minecraft.world.item.component.CustomData customData = itemStack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            EntityType.updateCustomEntityTag(level, player, poster, customData);
         }
         //All posters are 64x32 therefore try a few more position so the player doesn't have to find that one spot
         if (!findValidPosition(poster, placePos, direction)) {

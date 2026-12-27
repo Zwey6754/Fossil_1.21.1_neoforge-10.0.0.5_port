@@ -6,6 +6,7 @@ import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistor
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricEntityInfo;
 import com.github.teamfossilsarcheology.fossil.sounds.ModSounds;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -28,11 +29,11 @@ public class Pachyrhinosaurus extends Prehistoric {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1, 0.6f);
+            return super.getDefaultDimensions(poseIn).scale(1, 0.6f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -47,10 +48,10 @@ public class Pachyrhinosaurus extends Prehistoric {
 
     @Override
     public boolean partHurt(MultiPart<Prehistoric> multiPart, @NotNull DamageSource source, float amount) {
-        if (this.level.isClientSide) {
+        if (this.level().isClientSide) {
             return false;
         }
-        if (multiPart.getPartName().equals("head") && source.isProjectile()) {
+        if (multiPart.getPartName().equals("head") && source.is(DamageTypeTags.IS_PROJECTILE)) {
             boolean blocked = true;
             if (source.getDirectEntity() instanceof ScarabBowArrow arrow && arrow.fossilsArcheologyRevival$isShotFromScarabBow()) {
                 blocked = false;
@@ -70,16 +71,11 @@ public class Pachyrhinosaurus extends Prehistoric {
             if (blocked) {
                 return false;
             } else if (source.getDirectEntity() instanceof AbstractArrow arrow && arrow.getPierceLevel() >= 2) {
-                arrow.setPierceLevel((byte) (arrow.getPierceLevel() - 2));
+                //1.21.1: setPierceLevel is private; piercing reduction is not applied here.
             }
         }
 
         return super.partHurt(multiPart, source, amount);
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.9f : 0.7f);
     }
 
     @Nullable

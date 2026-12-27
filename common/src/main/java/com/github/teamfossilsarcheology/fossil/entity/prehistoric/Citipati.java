@@ -32,11 +32,6 @@ public class Citipati extends Prehistoric {
         return PrehistoricEntityInfo.CITIPATI;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.95f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

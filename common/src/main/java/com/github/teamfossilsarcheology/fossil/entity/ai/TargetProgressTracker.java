@@ -29,7 +29,7 @@ public class TargetProgressTracker {
     public void reset() {
         trackedTarget = null;
         closestDistSqr = Double.MAX_VALUE;
-        lastProgressTime = dino.level.getGameTime();
+        lastProgressTime = dino.level().getGameTime();
     }
 
     public boolean isMakingProgress(LivingEntity target) {
@@ -37,7 +37,7 @@ public class TargetProgressTracker {
             reset();
             trackedTarget = target;
         }
-        long time = dino.level.getGameTime();
+        long time = dino.level().getGameTime();
         double distSqr = dino.distanceToSqr(target);
         if (distSqr < closestDistSqr - 1 || Util.canReachPrey(dino, target) || dino.hasPassenger(target)) {
             closestDistSqr = Math.min(closestDistSqr, distSqr);

@@ -1,7 +1,6 @@
 package com.github.teamfossilsarcheology.fossil.recipe;
 
 import com.github.teamfossilsarcheology.fossil.inventory.AnalyzerMenu;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -12,8 +11,8 @@ import java.util.NavigableMap;
 
 public class AnalyzerRecipe extends MultiOutputAndSlotsRecipe {
 
-    public AnalyzerRecipe(ResourceLocation resourceLocation, Ingredient input, NavigableMap<Double, ItemStack> weightedOutputs, int duration) {
-        super(resourceLocation, input, weightedOutputs, duration);
+    public AnalyzerRecipe(Ingredient input, NavigableMap<Double, ItemStack> weightedOutputs, int duration) {
+        super(input, weightedOutputs, duration);
     }
 
     @Override

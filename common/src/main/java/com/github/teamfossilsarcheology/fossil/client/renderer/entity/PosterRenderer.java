@@ -4,9 +4,7 @@ import com.github.teamfossilsarcheology.fossil.client.renderer.RendererFabricFix
 import com.github.teamfossilsarcheology.fossil.entity.Poster;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Matrix3f;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -19,6 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 
 public class PosterRenderer extends EntityRenderer<Poster> implements RendererFabricFix {
 
@@ -43,13 +43,13 @@ public class PosterRenderer extends EntityRenderer<Poster> implements RendererFa
         if (direction == Direction.EAST) {
             z = Mth.floor(entity.getZ() + centerX / 16);
         }
-        return LevelRenderer.getLightColor(entity.level, new BlockPos(x, y, z));
+        return LevelRenderer.getLightColor(entity.level(), new BlockPos(x, y, z));
     }
 
     @Override
     public void render(Poster entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
-        poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0f - entityYaw));
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - entityYaw));
         poseStack.scale(0.0625f, 0.0625f, 0.0625f);
         VertexConsumer vertexConsumer = buffer.getBuffer(RenderType.entityCutout(getTextureLocation(entity)));
         renderPoster(poseStack, vertexConsumer, entity, Poster.WIDTH, Poster.HEIGHT, true);
@@ -62,8 +62,6 @@ public class PosterRenderer extends EntityRenderer<Poster> implements RendererFa
 
     private void renderPoster(PoseStack poseStack, VertexConsumer vertexConsumer, Poster entity, int width, int height, boolean front) {
         PoseStack.Pose pose = poseStack.last();
-        Matrix4f matrix4f = pose.pose();
-        Matrix3f matrix3f = pose.normal();
         float offsetX = -width / 2.0f;
         float offsetY = -height / 2.0f;
         for (int blockX = 0; blockX < width / 16; ++blockX) {
@@ -81,25 +79,25 @@ public class PosterRenderer extends EntityRenderer<Poster> implements RendererFa
                 float maxTexY = (height - (blockZ + 1) * 16) / (float) height;
                 if (front) {
                     //Front
-                    vertex(matrix4f, matrix3f, vertexConsumer, maxX, minY, maxTexX, minTexY, 0.4f, 0, 0, -1, light);//z=0.4f
-                    vertex(matrix4f, matrix3f, vertexConsumer, minX, minY, minTexX, minTexY, 0.4f, 0, 0, -1, light);
-                    vertex(matrix4f, matrix3f, vertexConsumer, minX, maxY, minTexX, maxTexY, 0.4f, 0, 0, -1, light);
-                    vertex(matrix4f, matrix3f, vertexConsumer, maxX, maxY, maxTexX, maxTexY, 0.4f, 0, 0, -1, light);
+                    vertex(pose, vertexConsumer, maxX, minY, maxTexX, minTexY, 0.4f, 0, 0, -1, light);//z=0.4f
+                    vertex(pose, vertexConsumer, minX, minY, minTexX, minTexY, 0.4f, 0, 0, -1, light);
+                    vertex(pose, vertexConsumer, minX, maxY, minTexX, maxTexY, 0.4f, 0, 0, -1, light);
+                    vertex(pose, vertexConsumer, maxX, maxY, maxTexX, maxTexY, 0.4f, 0, 0, -1, light);
                 } else {
-                    vertex(matrix4f, matrix3f, vertexConsumer, maxX, maxY, maxTexX, maxTexY, 0.5f, 0, 0, 1, light);//z=0.5f
-                    vertex(matrix4f, matrix3f, vertexConsumer, minX, maxY, minTexX, maxTexY, 0.5f, 0, 0, 1, light);
-                    vertex(matrix4f, matrix3f, vertexConsumer, minX, minY, minTexX, minTexY, 0.5f, 0, 0, 1, light);
-                    vertex(matrix4f, matrix3f, vertexConsumer, maxX, minY, maxTexX, minTexY, 0.5f, 0, 0, 1, light);
+                    vertex(pose, vertexConsumer, maxX, maxY, maxTexX, maxTexY, 0.5f, 0, 0, 1, light);//z=0.5f
+                    vertex(pose, vertexConsumer, minX, maxY, minTexX, maxTexY, 0.5f, 0, 0, 1, light);
+                    vertex(pose, vertexConsumer, minX, minY, minTexX, minTexY, 0.5f, 0, 0, 1, light);
+                    vertex(pose, vertexConsumer, maxX, minY, maxTexX, minTexY, 0.5f, 0, 0, 1, light);
                 }
             }
         }
     }
 
 
-    private void vertex(Matrix4f matrix4f, Matrix3f matrix3f, VertexConsumer vertexConsumer, float x, float y, float u, float v, float z, int k,
+    private void vertex(PoseStack.Pose pose, VertexConsumer vertexConsumer, float x, float y, float u, float v, float z, int k,
                         int l, int m, int n) {
-        vertexConsumer.vertex(matrix4f, x, y, z).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(n).normal(matrix3f, k, l, m).endVertex();
+        vertexConsumer.addVertex(pose.pose(), x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(n).setNormal(pose, k, l, m);
     }
 
     @Override

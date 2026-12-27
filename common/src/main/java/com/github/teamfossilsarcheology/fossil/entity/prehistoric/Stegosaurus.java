@@ -35,11 +35,6 @@ public class Stegosaurus extends Prehistoric {
         return PrehistoricEntityInfo.STEGOSAURUS;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.75f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

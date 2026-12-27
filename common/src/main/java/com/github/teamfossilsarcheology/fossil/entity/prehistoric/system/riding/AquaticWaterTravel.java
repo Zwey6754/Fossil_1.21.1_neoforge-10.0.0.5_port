@@ -27,7 +27,7 @@ public class AquaticWaterTravel {
         } else if (rider instanceof Player) {
             dino.setDeltaMovement(Vec3.ZERO);
         }
-        dino.calculateEntityAnimation(dino, dino instanceof FlyingAnimal);
+        dino.calculateEntityAnimation(dino instanceof FlyingAnimal);
     }
 
     public static void rotateVehicle(Prehistoric dino, double direction, float targetYRot, float targetXRot, float maxTurn) {
@@ -62,7 +62,7 @@ public class AquaticWaterTravel {
         ridingSystem.setPrevVelocity(newVelocity);
         //Rotate velocity vector
         double yVelocity = look.y * zVelocity;
-        if (!dino.level.getFluidState(dino.blockPosition().above(dino.aiMovingType() == PrehistoricEntityInfoAI.Moving.AQUATIC ? 2 : 1)).is(FluidTags.WATER)) {
+        if (!dino.level().getFluidState(dino.blockPosition().above(dino.aiMovingType() == PrehistoricEntityInfoAI.Moving.AQUATIC ? 2 : 1)).is(FluidTags.WATER)) {
             //Prevent the mob from rising above the water
             //TODO: Different mobs might need different distance
             yVelocity = Math.min(0, yVelocity);

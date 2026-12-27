@@ -5,13 +5,12 @@ import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistor
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.SwimmingAnimal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Random;
 
 /**
  * Will move the mob to a random spot in water if it is not in combat
@@ -44,22 +43,22 @@ public class DinoRandomSwimGoal<T extends Prehistoric & SwimmingAnimal> extends 
     }
 
     private boolean endsInWater(Path path) {
-        return path.getEndNode() != null && dino.level.getFluidState(path.getEndNode().asBlockPos()).is(FluidTags.WATER);
+        return path.getEndNode() != null && dino.level().getFluidState(path.getEndNode().asBlockPos()).is(FluidTags.WATER);
     }
 
     @Nullable
     @Override
     public Vec3 getPosition() {
         Vec3 targetPos = BehaviorUtils.getRandomSwimmablePos(dino, 10, 7);
-        if (targetPos != null && dino.level.getFluidState(new BlockPos(targetPos)).is(FluidTags.WATER)) {
+        if (targetPos != null && dino.level().getFluidState(BlockPos.containing(targetPos)).is(FluidTags.WATER)) {
             return targetPos;
         }
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
-        Random random = dino.getRandom();
+        RandomSource random = dino.getRandom();
         if (dino.getTarget() == null || dino.getTarget().isDeadOrDying()) {
             for (int i = 0; i < 20; i++) {
                 mutableBlockPos.setWithOffset(dino.blockPosition(), random.nextInt(16) - 7, random.nextInt(8) - 4, random.nextInt(16) - 7);
-                if (dino.level.getFluidState(mutableBlockPos).is(FluidTags.WATER)) {
+                if (dino.level().getFluidState(mutableBlockPos).is(FluidTags.WATER)) {
                     targetPos = Vec3.atCenterOf(mutableBlockPos);
                     return targetPos;
                 }

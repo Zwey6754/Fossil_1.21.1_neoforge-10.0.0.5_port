@@ -1,12 +1,10 @@
 package com.github.teamfossilsarcheology.fossil.network;
 
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricFlying;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.Env;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
@@ -17,7 +15,7 @@ import java.util.function.Supplier;
  */
 @Deprecated(forRemoval = true, since = "10.0.0.0")
 public class C2SRiderForceFlyingMessage {
-    private static final Component FLYING_DISABLED = new TranslatableComponent("entity.fossil.flying.disabled");
+    private static final Component FLYING_DISABLED = Component.translatable("entity.fossil.flying.disabled");
     private final int entityId;
     private final boolean flying;
 
@@ -40,7 +38,7 @@ public class C2SRiderForceFlyingMessage {
         if (contextSupplier.get().getEnvironment() == Env.CLIENT) return;
         contextSupplier.get().queue(() -> {
             Player player = contextSupplier.get().getPlayer();
-            Entity entity = player.level.getEntity(entityId);
+            Entity entity = player.level().getEntity(entityId);
             if (player.getServer() != null && !player.getServer().isFlightAllowed()) {
                 player.displayClientMessage(FLYING_DISABLED, false);
             } else if (entity instanceof PrehistoricFlying mob) {
@@ -61,7 +59,7 @@ public class C2SRiderForceFlyingMessage {
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(C2SRiderForceFlyingMessage.class, C2SRiderForceFlyingMessage::write, C2SRiderForceFlyingMessage::new, C2SRiderForceFlyingMessage::apply);
     }
 }

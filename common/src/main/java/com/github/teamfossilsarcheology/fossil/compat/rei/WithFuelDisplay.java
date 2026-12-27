@@ -34,7 +34,7 @@ public abstract class WithFuelDisplay implements Display {
 
     protected WithFuelDisplay(WithFuelRecipe recipe, RecipeManager recipeManager) {
         this(EntryIngredients.ofIngredient(recipe.getInput()), EntryIngredients.ofIngredient(ModRecipes.getDisplayFuel(recipeManager, recipe)),
-                EntryStacks.of(recipe.getResultItem()), recipe.getId(), recipe.getDuration());
+                EntryStacks.of(recipe.getResultItem(null)), recipe.getId(), recipe.getDuration());
     }
 
     protected WithFuelDisplay(EntryIngredient input, EntryIngredient fuel, EntryStack<?> output, ResourceLocation location, int duration) {

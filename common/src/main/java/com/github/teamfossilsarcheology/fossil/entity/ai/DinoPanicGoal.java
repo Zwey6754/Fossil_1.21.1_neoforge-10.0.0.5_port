@@ -82,7 +82,7 @@ public class DinoPanicGoal extends PanicGoal {
                 targets[0] = Mth.floor(posX);
                 targets[1] = Mth.floor(posY);
                 targets[2] = Mth.floor(posZ);
-                MessageHandler.DEBUG_CHANNEL.sendToPlayers(((ServerLevel) mob.level).getPlayers(serverPlayer -> true),
+                MessageHandler.DEBUG_CHANNEL.sendToPlayers(((ServerLevel) mob.level()).getPlayers(serverPlayer -> true),
                         new S2CMarkMessage(targets, blocks, false));
             }
             return true;

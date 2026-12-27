@@ -1,7 +1,0 @@
-{
-  "type": "fossil:culture_vat",
-  "input": {
-    "item": "fossil:fossil_seed_ephedra"
-  },
-  "result": "fossil:seed_ephedra"
-}

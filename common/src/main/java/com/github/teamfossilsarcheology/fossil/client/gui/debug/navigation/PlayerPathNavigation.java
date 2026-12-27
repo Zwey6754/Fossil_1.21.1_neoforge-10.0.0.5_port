@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
@@ -46,7 +46,7 @@ public class PlayerPathNavigation {
      */
     private int reachRange;
     protected float maxVisitedNodesMultiplier = 1.0f;
-    private PlayerPathFinder pathFinder;
+    private final PlayerPathFinder pathFinder;
     private boolean isStuck;
 
     //Render
@@ -105,9 +105,9 @@ public class PlayerPathNavigation {
             }
             pos = blockPos;
         }
-        if (level.getBlockState(pos).getMaterial().isSolid()) {
+        if (level.getBlockState(pos).isSolid()) {
             blockPos = pos.above();
-            while (blockPos.getY() < level.getMaxBuildHeight() && level.getBlockState(blockPos).getMaterial().isSolid()) {
+            while (blockPos.getY() < level.getMaxBuildHeight() && level.getBlockState(blockPos).isSolid()) {
                 blockPos = blockPos.above();
             }
             return createPath(ImmutableSet.of(pos), 8, false, accuracy);
@@ -204,7 +204,7 @@ public class PlayerPathNavigation {
         } else if (path != null && !path.isDone()) {
             vec3 = getTempMobPos();
             Vec3 vec32 = path.getNextEntityPos(player);
-            if (vec3.y > vec32.y && !player.isOnGround() && Mth.floor(vec3.x) == Mth.floor(vec32.x) && Mth.floor(vec3.z) == Mth.floor(vec32.z)) {
+            if (vec3.y > vec32.y && !player.onGround() && Mth.floor(vec3.x) == Mth.floor(vec32.x) && Mth.floor(vec3.z) == Mth.floor(vec32.z)) {
                 path.advance();
             }
         }
@@ -217,23 +217,27 @@ public class PlayerPathNavigation {
         setSweepWantedPosition(vec3.x, getGroundY(vec3), vec3.z);
         moveControl.tick();
     }
+
     public Vec3 wantedPos;
     public Vec3 sweepStartPos;
     public Vec3 sweepWantedPos;
     public DebugMoveControl moveControl;
+
     public void setNextWantedPosition(double x, double y, double z) {
         wantedPos = new Vec3(x, y, z);
         moveControl.setWantedPosition(x, y, z, speedModifier);
     }
+
     public void setSweepWantedPosition(double x, double y, double z) {
         sweepWantedPos = new Vec3(x, y, z);
     }
+
     public void setSweepStartPos(Vec3 vec) {
         sweepStartPos = vec;
     }
 
     protected double getGroundY(Vec3 vec) {
-        BlockPos blockPos = new BlockPos(vec);
+        BlockPos blockPos = BlockPos.containing(vec);
         return level.getBlockState(blockPos.below()).isAir() ? vec.y : WalkNodeEvaluator.getFloorLevel(level, blockPos);
     }
 
@@ -241,18 +245,18 @@ public class PlayerPathNavigation {
         Vec3 vec3 = getTempMobPos();
         maxDistanceToWaypoint = PathingRenderer.getBbWidth() > 0.75f ? PathingRenderer.getBbWidth() / 2.0f : 0.75f - PathingRenderer.getBbWidth() / 2.0f;
         BlockPos vec3i = path.getNextNodePos();
-        double d = Math.abs(player.getX() - ((double) vec3i.getX() + 0.5));
-        double e = Math.abs(player.getY() - (double) vec3i.getY());
-        double f = Math.abs(player.getZ() - ((double) vec3i.getZ() + 0.5));
-        boolean bl = d < (double) maxDistanceToWaypoint && f < (double) maxDistanceToWaypoint && e < 1.0;
+        double d = Math.abs(player.getX() - (vec3i.getX() + 0.5));
+        double e = Math.abs(player.getY() - vec3i.getY());
+        double f = Math.abs(player.getZ() - (vec3i.getZ() + 0.5));
+        boolean bl = d < maxDistanceToWaypoint && f < maxDistanceToWaypoint && e < 1.0;
         if (bl || canCutCorner(path.getNextNode().type) && shouldTargetNextNodeInDirection(vec3)) {
             path.advance();
         }
         //doStuckDetection(vec3);
     }
 
-    public boolean canCutCorner(BlockPathTypes pathType) {
-        return pathType != BlockPathTypes.DANGER_FIRE && pathType != BlockPathTypes.DANGER_CACTUS && pathType != BlockPathTypes.DANGER_OTHER && pathType != BlockPathTypes.WALKABLE_DOOR;
+    public boolean canCutCorner(PathType pathType) {
+        return pathType != PathType.DANGER_FIRE && pathType != PathType.DANGER_OTHER && pathType != PathType.WALKABLE_DOOR;
     }
 
     private boolean shouldTargetNextNodeInDirection(Vec3 vec) {
@@ -337,10 +341,10 @@ public class PlayerPathNavigation {
             return Mth.floor(player.getY() + 0.5);
         }
         int i = player.getBlockY();
-        BlockState blockState = level.getBlockState(new BlockPos(player.getX(), i, player.getZ()));
+        BlockState blockState = level.getBlockState(BlockPos.containing(player.getX(), i, player.getZ()));
         int j = 0;
         while (blockState.is(Blocks.WATER)) {
-            blockState = level.getBlockState(new BlockPos(player.getX(), ++i, player.getZ()));
+            blockState = level.getBlockState(BlockPos.containing(player.getX(), ++i, player.getZ()));
             if (++j <= 16) continue;
             return player.getBlockY();
         }
@@ -351,7 +355,7 @@ public class PlayerPathNavigation {
      * If on ground or swimming and can swim
      */
     protected boolean canUpdatePath() {
-        return player.isOnGround() || player.getAbilities().flying || isInLiquid() || player.isPassenger();
+        return player.onGround() || player.getAbilities().flying || isInLiquid() || player.isPassenger();
     }
 
     /**

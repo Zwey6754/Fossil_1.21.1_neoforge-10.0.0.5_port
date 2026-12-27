@@ -40,11 +40,11 @@ public class Pteranodon extends PrehistoricFlying {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SWIMMING) {
-            return super.getDimensions(poseIn).scale(1.4f, 0.5f);
+            return super.getDefaultDimensions(poseIn).scale(1.4f, 0.5f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -64,7 +64,7 @@ public class Pteranodon extends PrehistoricFlying {
 
     @Override
     public void onReachAirTarget(BlockPos target) {
-        /*if (level.getFluidState(target.below()).is(FluidTags.WATER) && isHungry()) {
+        /*if (level().getFluidState(target.below()).is(FluidTags.WATER) && isHungry()) {
             ItemStack stack;
             if (random.nextInt(2) == 0) {
                 stack = new ItemStack(Items.COD, 1);
@@ -74,7 +74,7 @@ public class Pteranodon extends PrehistoricFlying {
             spawnAtLocation(stack, 1);
             playSound(SoundEvents.GENERIC_SWIM, 0.7f, 1 + random.nextFloat() * 0.4f);
             playSound(SoundEvents.GENERIC_SWIM, 0.4f, 1 + random.nextFloat() * 0.4f);
-            if (level.isClientSide) {
+            if (level().isClientSide) {
                 for (int i = 0; i < 20; ++i) {
                     double motionX = getRandom().nextGaussian() * 0.02D;
                     double motionY = getRandom().nextGaussian() * 0.02D;
@@ -113,6 +113,6 @@ public class Pteranodon extends PrehistoricFlying {
 
     @Override
     public void playFlapSound() {
-        level.playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 5, 0.8f + random.nextFloat() * 0.3f, false);
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 5, 0.8f + random.nextFloat() * 0.3f, false);
     }
 }

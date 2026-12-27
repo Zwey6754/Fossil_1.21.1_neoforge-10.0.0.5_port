@@ -4,14 +4,13 @@ import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.github.teamfossilsarcheology.fossil.block.ModBlocks;
 import com.github.teamfossilsarcheology.fossil.client.gui.CultureVatScreen;
 import com.github.teamfossilsarcheology.fossil.recipe.CultureVatRecipe;
-import com.mojang.blaze3d.vertex.PoseStack;
 import mezz.jei.api.gui.drawable.IDrawableAnimated;
 import mezz.jei.api.gui.drawable.IDrawableStatic;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,24 +29,19 @@ public class CultureVatCategory extends WithFuelCategory<CultureVatRecipe> {
     }
 
     @Override
-    public void draw(@NotNull CultureVatRecipe recipe, @NotNull IRecipeSlotsView recipeSlotsView, @NotNull PoseStack poseStack, double mouseX, double mouseY) {
-        animatedFuel.draw(poseStack, 42, 21);
-        animatedProgress.draw(poseStack, 38, 6);
-        super.draw(recipe, recipeSlotsView, poseStack, mouseX, mouseY);
+    public void draw(@NotNull CultureVatRecipe recipe, @NotNull IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
+        animatedFuel.draw(guiGraphics, 42, 21);
+        animatedProgress.draw(guiGraphics, 38, 6);
+        super.draw(recipe, recipeSlotsView, guiGraphics, mouseX, mouseY);
     }
 
     @Override
     public @NotNull Component getTitle() {
-        return new TranslatableComponent("emi.category.fossil.culture_vat");
+        return Component.translatable("emi.category.fossil.culture_vat");
     }
 
     @Override
     public @NotNull RecipeType<CultureVatRecipe> getRecipeType() {
         return FossilJEIPlugin.CULTURE_VAT;
-    }
-
-    @Override
-    public Class<? extends CultureVatRecipe> getRecipeClass() {
-        return CultureVatRecipe.class;
     }
 }

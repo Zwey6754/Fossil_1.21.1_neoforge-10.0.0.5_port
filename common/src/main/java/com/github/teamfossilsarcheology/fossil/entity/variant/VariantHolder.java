@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -99,7 +100,7 @@ public class VariantHolder {
         VariantCondition.WithVariant<?> current = allVariants.get(VariantRegistry.DATE);
         if (current == null || !current.condition().shouldSave()) {
             allVariants.remove(VariantRegistry.DATE);
-            Random sessionRandom = DateCondition.sessionRandom(entity.getUUID());
+            RandomSource sessionRandom = DateCondition.sessionRandom(entity.getUUID());
             testCondition(VariantRegistry.DATE, DateCondition.class, condition -> condition.test(sessionRandom, now, false));
         }
     }

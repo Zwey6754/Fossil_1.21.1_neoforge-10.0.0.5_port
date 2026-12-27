@@ -5,7 +5,6 @@ import com.github.teamfossilsarcheology.fossil.recipe.AnalyzerRecipe;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import org.jetbrains.annotations.NotNull;
 
 public class AnalyzerCategory extends MultiOutputCategory<AnalyzerRecipe> {
@@ -15,16 +14,11 @@ public class AnalyzerCategory extends MultiOutputCategory<AnalyzerRecipe> {
 
     @Override
     public @NotNull Component getTitle() {
-        return new TranslatableComponent("emi.category.fossil.analyzer");
+        return Component.translatable("emi.category.fossil.analyzer");
     }
 
     @Override
     public @NotNull RecipeType<AnalyzerRecipe> getRecipeType() {
         return FossilJEIPlugin.ANALYZER;
-    }
-
-    @Override
-    public Class<? extends AnalyzerRecipe> getRecipeClass() {
-        return AnalyzerRecipe.class;
     }
 }

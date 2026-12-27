@@ -86,7 +86,7 @@ public abstract class Instruction {
         }
 
         protected static BlockPos decode(CompoundTag tag) {
-            return NbtUtils.readBlockPos(tag.getCompound("Target"));
+            return NbtUtils.readBlockPos(tag, "Target").orElse(BlockPos.ZERO);
         }
 
         @Override

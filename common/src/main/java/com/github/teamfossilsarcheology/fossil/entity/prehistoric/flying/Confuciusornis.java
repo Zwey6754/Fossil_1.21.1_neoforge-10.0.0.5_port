@@ -57,11 +57,6 @@ public class Confuciusornis extends PrehistoricFlying {
         return super.getFluidJumpThreshold() * 0.7;
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.5f : 0.75f); //TODO: isflying (also other flyers)
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
@@ -82,6 +77,6 @@ public class Confuciusornis extends PrehistoricFlying {
 
     @Override
     public void playFlapSound() {
-        level.playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 0.5f, 10.8f + random.nextFloat() * 0.3f, false);
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, getSoundSource(), 0.5f, 10.8f + random.nextFloat() * 0.3f, false);
     }
 }

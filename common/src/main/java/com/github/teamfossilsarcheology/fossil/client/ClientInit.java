@@ -50,8 +50,7 @@ import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LightningBoltRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.network.chat.TextComponent;
-import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.entity.Entity;
@@ -79,6 +78,7 @@ public class ClientInit {
 
 
     public static void immediate() {
+        PrehistoricGeoModel.registerMolangVariables();
         if (Version.debugEnabled()) {
             debugScreenKey = new KeyMapping("key.fossil.debug_screen", InputConstants.Type.KEYSYM, InputConstants.KEY_Y,
                     "category.fossil.debug");
@@ -92,6 +92,12 @@ public class ClientInit {
                     "category.fossil.debug");
             debugHelpKey = new KeyMapping("key.fossil.debug_help", InputConstants.Type.KEYSYM, InputConstants.KEY_B,
                     "category.fossil.debug");
+            KeyMappingRegistry.register(debugScreenKey);
+            KeyMappingRegistry.register(pathingScreenKey);
+            KeyMappingRegistry.register(debugRepathKey);
+            KeyMappingRegistry.register(debugAdvanceKey);
+            KeyMappingRegistry.register(debugReverseKey);
+            KeyMappingRegistry.register(debugHelpKey);
         }
         if (Minecraft.getInstance() != null) {
             ReloadListenerRegistry.register(PackType.CLIENT_RESOURCES, SkeletonGeoModelLoader.INSTANCE);
@@ -110,12 +116,6 @@ public class ClientInit {
 
     public static void later() {
         if (Version.debugEnabled()) {
-            KeyMappingRegistry.register(debugScreenKey);
-            KeyMappingRegistry.register(pathingScreenKey);
-            KeyMappingRegistry.register(debugRepathKey);
-            KeyMappingRegistry.register(debugAdvanceKey);
-            KeyMappingRegistry.register(debugReverseKey);
-            KeyMappingRegistry.register(debugHelpKey);
             ClientTickEvent.CLIENT_POST.register(minecraft -> {
                 if (Minecraft.getInstance().isPaused()) return;
                 while (ClientInit.debugHelpKey.consumeClick()) {
@@ -155,15 +155,15 @@ public class ClientInit {
             });
             EntityEvent.ADD.register((entity, world) -> {
                 if (entity == Minecraft.getInstance().player) {
-                    ((Player) entity).displayClientMessage(new TextComponent("You're running a development build of F/A: Revival").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
+                    ((Player) entity).displayClientMessage(Component.literal("You're running a development build of F/A: Revival").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
                 }
                 return EventResult.pass();
             });
-            ClientGuiEvent.RENDER_HUD.register((poseStack, v) -> PathingRenderer.renderOverlay(poseStack));
+            ClientGuiEvent.RENDER_HUD.register((guiGraphics, v) -> PathingRenderer.renderOverlay(guiGraphics));
         }
         if (Version.isAlpha()) {
             ClientPlayerEvent.CLIENT_PLAYER_JOIN.register(localPlayer -> {
-                localPlayer.sendMessage(new TranslatableComponent("chat.fossil.alpha").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), null);
+                localPlayer.sendSystemMessage(Component.translatable("chat.fossil.alpha").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
             });
         }
         KeyMappingRegistry.register(flyCameraUnlock);
@@ -180,17 +180,17 @@ public class ClientInit {
 
     private static void registerItemProperties() {
         ItemPropertiesRegistry.register(ModItems.LASER_POINTER.get(),
-                new ResourceLocation("using"), (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1 : 0);
+                ResourceLocation.parse("using"), (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1 : 0);
         ItemPropertiesRegistry.register(ModItems.SCARAB_BOW.get(),
-                new ResourceLocation("pull"), (stack, level, entity, seed) -> {
+                ResourceLocation.parse("pull"), (stack, level, entity, seed) -> {
                     if (entity == null || entity.getUseItem() != stack) {
                         return 0;
                     } else {
-                        return (float) (stack.getUseDuration() - entity.getUseItemRemainingTicks()) / 20;
+                        return (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / 20;
                     }
                 });
         ItemPropertiesRegistry.register(ModItems.SCARAB_BOW.get(),
-                new ResourceLocation("pulling"), (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1 : 0);
+                ResourceLocation.parse("pulling"), (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1 : 0);
     }
 
     private static void registerEntityRenderers() {
@@ -313,12 +313,12 @@ public class ClientInit {
     }
 
     private static <T extends Prehistoric> void registerTrilobite(RegistrySupplier<EntityType<T>> type) {
-        EntityRendererRegistry.register(type, context -> new PrehistoricGeoRenderer<>(context, "trilobite.geo.json", "trilobite.animation.json", RenderType::entityCutoutNoCull));
+        EntityRendererRegistry.register(type, context -> new PrehistoricGeoRenderer<>(context, "trilobite", RenderType::entityCutoutNoCull));
     }
 
     private static <T extends Prehistoric> void registerDino(RegistrySupplier<EntityType<T>> type, Function<ResourceLocation, RenderType> renderType) {
         String name = type.getId().getPath();
-        EntityRendererRegistry.register(type, context -> new SleepingGeoRenderer<>(context, name + ".geo.json", name + ".animation.json", renderType));
+        EntityRendererRegistry.register(type, context -> new SleepingGeoRenderer<>(context, name, renderType));
     }
 
     private static <T extends Prehistoric> void registerDino(RegistrySupplier<EntityType<T>> type) {
@@ -327,7 +327,7 @@ public class ClientInit {
 
     private static <T extends PrehistoricFish> void registerFish(RegistrySupplier<EntityType<T>> type) {
         String name = type.getId().getPath();
-        EntityRendererRegistry.register(type, context -> new PrehistoricFishGeoRenderer<>(context, name + ".geo.json", name + ".animation.json"));
+        EntityRendererRegistry.register(type, context -> new PrehistoricFishGeoRenderer<>(context, name));
     }
 
     private static void registerEventHandlers() {
@@ -337,7 +337,7 @@ public class ClientInit {
         });
         InteractionEvent.INTERACT_ENTITY.register((player, entity, hand) -> {
             if (player.getItemInHand(hand).is(ModItems.DINOPEDIA.get())) {
-                if (player.level.isClientSide) {
+                if (player.level().isClientSide) {
                     if (entity instanceof LivingEntity livingEntity) {
                         if (entity instanceof Animal animal && PrehistoricEntityInfo.isMammal(animal) && ModCapabilities.hasEmbryo(animal)) {
                             Minecraft.getInstance().setScreen(new DinopediaScreen(animal));

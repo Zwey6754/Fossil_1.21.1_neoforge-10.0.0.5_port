@@ -1,0 +1,15 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "fossil:syringe_dolphin"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:dolphin_dna"
+      },
+      "weight": 100.0
+    }
+  ]
+}

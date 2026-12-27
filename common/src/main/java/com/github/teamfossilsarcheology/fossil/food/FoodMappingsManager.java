@@ -12,6 +12,8 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
@@ -32,8 +34,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.*;
 import java.util.stream.Collectors;
@@ -153,31 +153,25 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
     private static List<Version> collect(ResourceManager resourceManager, List<PackResources> packs, String directory, Predicate<ResourceLocation> filter) {
         Map<String, Integer> ranks = new HashMap<>();
         for (int i = 0; i < packs.size(); i++) {
-            ranks.putIfAbsent(packs.get(i).getName(), i);
+            ranks.putIfAbsent(packs.get(i).packId(), i);
         }
         List<Version> versions = new ArrayList<>();
-        for (ResourceLocation id : new TreeSet<>(resourceManager.listResources(directory, s -> s.endsWith(JSON)))) {
+        for (ResourceLocation id : new TreeSet<>(resourceManager.listResources(directory, s -> s.getPath().endsWith(JSON)).keySet())) {
             if (!filter.test(id)) {
                 continue;
             }
-            List<Resource> resources;
-            try {
-                resources = resourceManager.getResources(id);
-            } catch (IOException e) {
-                FossilMod.LOGGER.error("Couldn't list the versions of food file {}", id, e);
-                continue;
-            }
-            Set<String> sources = resources.stream().map(Resource::getSourceName).collect(Collectors.toSet());
+            List<Resource> resources = resourceManager.getResourceStack(id);
+            Set<String> sources = resources.stream().map(Resource::sourcePackId).collect(Collectors.toSet());
             int rank = -1;
             int order = 0;
             for (Resource resource : resources) {
-                Integer known = ranks.get(resource.getSourceName());
+                Integer known = ranks.get(resource.sourcePackId());
                 //mods grouped into one pack (Fabric) are not listed by name. They get the rank of their group
                 rank = Math.max(rank, known != null ? known : groupRank(packs, id, sources));
-                try (resource; BufferedReader reader = new BufferedReader(new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
-                    versions.add(new Version(id, resource.getSourceName(), rank, order++, GsonHelper.parse(reader)));
+                try (BufferedReader reader = resource.openAsReader()) {
+                    versions.add(new Version(id, resource.sourcePackId(), rank, order++, GsonHelper.parse(reader)));
                 } catch (IOException | RuntimeException e) {
-                    FossilMod.LOGGER.error("Couldn't read food file {} from {}", id, resource.getSourceName(), e);
+                    FossilMod.LOGGER.error("Couldn't read food file {} from {}", id, resource.sourcePackId(), e);
                 }
             }
         }
@@ -188,7 +182,7 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
     private static int groupRank(List<PackResources> packs, ResourceLocation id, Set<String> sources) {
         for (int i = 0; i < packs.size(); i++) {
             PackResources pack = packs.get(i);
-            if (!sources.contains(pack.getName()) && pack.hasResource(PackType.SERVER_DATA, id)) {
+            if (!sources.contains(pack.packId()) && pack.getResource(PackType.SERVER_DATA, id) != null) {
                 return i;
             }
         }
@@ -272,13 +266,13 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
                         //Short form: "examplemod:steak" or "#examplemod:raw_meats"
                         String string = primitive.getAsString();
                         boolean tag = string.startsWith("#");
-                        target = new Target(new ResourceLocation(tag ? string.substring(1) : string), tag);
+                        target = new Target(ResourceLocation.parse(tag ? string.substring(1) : string), tag);
                     } else {
                         JsonObject entry = GsonHelper.convertToJsonObject(element, kind.listKey);
                         if (entry.has(kind.entryKey)) {
-                            target = new Target(new ResourceLocation(GsonHelper.getAsString(entry, kind.entryKey)), false);
+                            target = new Target(ResourceLocation.parse(GsonHelper.getAsString(entry, kind.entryKey)), false);
                         } else if (entry.has(TAG)) {
-                            target = new Target(new ResourceLocation(GsonHelper.getAsString(entry, TAG)), true);
+                            target = new Target(ResourceLocation.parse(GsonHelper.getAsString(entry, TAG)), true);
                         } else {
                             FossilMod.LOGGER.warn("Entry {} in food file {} from {} has neither '{}' nor '{}'", element, version.id, version.source, kind.entryKey, TAG);
                             continue;
@@ -344,9 +338,9 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
                 entityTable.get(clear.type).clear();
             } else {
                 switch (op.kind()) {
-                    case BLOCK -> applyOp(op, Registry.BLOCK, blocks, this::defaultBlockValue);
-                    case ITEM -> applyOp(op, Registry.ITEM, itemTable, this::defaultItemValue);
-                    case ENTITY -> applyOp(op, Registry.ENTITY_TYPE, entityTable, (entityType, type) -> 0);
+                    case BLOCK -> applyOp(op, BuiltInRegistries.BLOCK, blocks, this::defaultBlockValue);
+                    case ITEM -> applyOp(op, BuiltInRegistries.ITEM, itemTable, this::defaultItemValue);
+                    case ENTITY -> applyOp(op, BuiltInRegistries.ENTITY_TYPE, entityTable, (entityType, type) -> 0);
                 }
             }
         });
@@ -397,8 +391,8 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
     }
 
     private int defaultItemValue(Item item, FoodType type) {
-        FoodProperties properties = item.getFoodProperties();
-        return properties != null ? properties.getNutrition() * getMultiplier(type) : getFallback(type);
+        FoodProperties properties = item.components().get(DataComponents.FOOD);
+        return properties != null ? properties.nutrition() * getMultiplier(type) : getFallback(type);
     }
 
     private int defaultBlockValue(Block block, FoodType type) {
@@ -430,7 +424,7 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
     private void generateCache() {
         Comparator<ItemLike> byId = Comparator.comparingInt(item -> {
             if (item instanceof Block block) {
-                return Registry.BLOCK.getId(block);
+                return BuiltInRegistries.BLOCK.getId(block);
             } else {
                 return Item.getId(item.asItem());
             }
@@ -479,11 +473,11 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
         if (synced) {
             //No layers on the client so add it to the values received from the server
             switch (add.kind) {
-                case BLOCK -> Registry.BLOCK.getOptional(add.target.id).ifPresent(block ->
+                case BLOCK -> BuiltInRegistries.BLOCK.getOptional(add.target.id).ifPresent(block ->
                         blockValues.get(add.type).put(block, add.value >= 0 ? add.value : defaultBlockValue(block, add.type)));
-                case ITEM -> Registry.ITEM.getOptional(add.target.id).ifPresent(item ->
+                case ITEM -> BuiltInRegistries.ITEM.getOptional(add.target.id).ifPresent(item ->
                         itemValues.get(add.type).put(item, add.value >= 0 ? add.value : defaultItemValue(item, add.type)));
-                case ENTITY -> Registry.ENTITY_TYPE.getOptional(add.target.id).ifPresent(entityType -> {
+                case ENTITY -> BuiltInRegistries.ENTITY_TYPE.getOptional(add.target.id).ifPresent(entityType -> {
                     entityValues.get(add.type).put(entityType, Math.max(add.value, 0));
                     entities.add(entityType);
                 });
@@ -495,11 +489,11 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
     }
 
     public void addBlock(FoodType type, Block block, int value) {
-        addCode(new Add(type, Kind.BLOCK, new Target(Registry.BLOCK.getKey(block), false), value));
+        addCode(new Add(type, Kind.BLOCK, new Target(BuiltInRegistries.BLOCK.getKey(block), false), value));
     }
 
     public void addItem(FoodType type, ItemLike itemLike, int value) {
-        addCode(new Add(type, Kind.ITEM, new Target(Registry.ITEM.getKey(itemLike.asItem()), false), value));
+        addCode(new Add(type, Kind.ITEM, new Target(BuiltInRegistries.ITEM.getKey(itemLike.asItem()), false), value));
     }
 
     /**
@@ -514,7 +508,7 @@ public class FoodMappingsManager extends SimplePreparableReloadListener<FoodMapp
      * @param value the food value or 0 to calculate it from the size of the entity
      */
     public void addEntity(FoodType type, EntityType<?> entityType, int value) {
-        addCode(new Add(type, Kind.ENTITY, new Target(Registry.ENTITY_TYPE.getKey(entityType), false), value));
+        addCode(new Add(type, Kind.ENTITY, new Target(BuiltInRegistries.ENTITY_TYPE.getKey(entityType), false), value));
     }
 
     /**

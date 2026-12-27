@@ -4,6 +4,7 @@ import com.github.teamfossilsarcheology.fossil.block.custom_blocks.AnubiteStatue
 import com.github.teamfossilsarcheology.fossil.config.FossilConfig;
 import com.github.teamfossilsarcheology.fossil.entity.ModEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -11,7 +12,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,20 +26,20 @@ public class AnubiteStatueBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         tag.putInt("Cooldown", cooldown);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         cooldown = tag.getInt("Cooldown");
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     @Nullable
@@ -53,9 +53,9 @@ public class AnubiteStatueBlockEntity extends BlockEntity {
             if (blockEntity.cooldown <= 0) {
                 Player player = level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 5, true);
                 if (player != null) {
-                    level.explode(null, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 5f, true, Explosion.BlockInteraction.NONE);
+                    level.explode(null, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 5f, true, Level.ExplosionInteraction.MOB);
                     BlockPos spawnPos = pos.relative(state.getValue(AnubiteStatueBlock.FACING));
-                    ModEntities.ANUBITE.get().spawn((ServerLevel) level, null, null, spawnPos, MobSpawnType.EVENT, false, false);
+                    ModEntities.ANUBITE.get().spawn((ServerLevel) level, spawnPos, MobSpawnType.EVENT);
                     blockEntity.cooldown = FossilConfig.getInt(FossilConfig.ANUBITE_COOLDOWN);
                     level.setBlockAndUpdate(pos, state.setValue(AnubiteStatueBlock.LIT, false));
                 }
@@ -63,9 +63,9 @@ public class AnubiteStatueBlockEntity extends BlockEntity {
         } else {
             Player player = level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 5, true);
             if (player != null) {
-                level.explode(null, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 5f, true, Explosion.BlockInteraction.NONE);
+                level.explode(null, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 5f, true, Level.ExplosionInteraction.MOB);
                 BlockPos spawnPos = pos.relative(state.getValue(AnubiteStatueBlock.FACING));
-                ModEntities.ANUBITE.get().spawn((ServerLevel) level, null, null, spawnPos, MobSpawnType.EVENT, false, false);
+                ModEntities.ANUBITE.get().spawn((ServerLevel) level, spawnPos, MobSpawnType.EVENT);
                 level.removeBlock(pos, false);
             }
         }

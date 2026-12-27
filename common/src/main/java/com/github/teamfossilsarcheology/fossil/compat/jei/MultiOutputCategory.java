@@ -5,7 +5,6 @@ import com.github.teamfossilsarcheology.fossil.recipe.MultiOutputAndSlotsRecipe;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import it.unimi.dsi.fastutil.doubles.DoubleComparators;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -18,6 +17,7 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -77,7 +77,7 @@ public abstract class MultiOutputCategory<T extends MultiOutputAndSlotsRecipe> i
     }
 
     @Override
-    public void draw(@NotNull T recipe, IRecipeSlotsView recipeSlotsView, @NotNull PoseStack poseStack, double mouseX, double mouseY) {
+    public void draw(@NotNull T recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         List<SlotItem> slotItems = probabilities.getUnchecked(recipe);
         List<IRecipeSlotView> slots = recipeSlotsView.getSlotViews(RecipeIngredientRole.OUTPUT);
         for (int i = 0; i < slots.size(); i++) {
@@ -86,29 +86,29 @@ public abstract class MultiOutputCategory<T extends MultiOutputAndSlotsRecipe> i
             if (currentStack.isEmpty()) {
                 //Empty = Air = Nothing which is a valid output. We just need to check if there is a probability for nothing
                 slotItem.items.stream().filter(weightedItem -> weightedItem.stack.isEmpty()).findFirst().ifPresent(weightedItem -> {
-                    renderProbability(poseStack, Minecraft.getInstance().font, weightedItem.probability, slotItem.x, slotItem.y);
+                    renderProbability(guiGraphics, Minecraft.getInstance().font, weightedItem.probability, slotItem.x, slotItem.y);
                 });
                 continue;
             }
             for (WeightedItem item : slotItem.items) {
-                if (ItemStack.isSame(currentStack.get(), item.stack)) {
-                    renderProbability(poseStack, Minecraft.getInstance().font, item.probability, slotItem.x, slotItem.y);
+                if (ItemStack.isSameItem(currentStack.get(), item.stack)) {
+                    renderProbability(guiGraphics, Minecraft.getInstance().font, item.probability, slotItem.x, slotItem.y);
                     break;
                 }
             }
         }
     }
 
-    private void renderProbability(PoseStack poseStack, Font fr, double percentage, int xPosition, int yPosition) {
-        poseStack.pushPose();
-        poseStack.translate(0.0, 0.0, 100 + 200.0F);
+    private void renderProbability(GuiGraphics guiGraphics, Font fr, double percentage, int xPosition, int yPosition) {
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0.0, 0.0, 100 + 200.0F);
         String string = FORMAT.format(percentage);
         MultiBufferSource.BufferSource bufferSource = MultiBufferSource.immediate(Tesselator.getInstance().getBuilder());
         float xOffset = Math.min(11, fr.width(string) / 2f);
         fr.drawInBatch(string, (xPosition + 8 - xOffset), (yPosition + 16 + 1), 16777215, true,
-                poseStack.last().pose(), bufferSource, false, 0, 15728880);
+                guiGraphics.pose().last().pose(), bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
         bufferSource.endBatch();
-        poseStack.popPose();
+        guiGraphics.pose().popPose();
     }
 
     @Override
@@ -129,11 +129,6 @@ public abstract class MultiOutputCategory<T extends MultiOutputAndSlotsRecipe> i
     @Override
     public @NotNull IDrawable getIcon() {
         return icon;
-    }
-
-    @Override
-    public ResourceLocation getUid() {
-        return getRecipeType().getUid();
     }
 
     public record WeightedItem(double probability, ItemStack stack) {

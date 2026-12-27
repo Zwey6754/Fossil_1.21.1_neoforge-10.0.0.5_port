@@ -11,6 +11,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.Map;
@@ -39,17 +40,19 @@ public class EatFromFeederGoal extends MoveToFoodGoal {
         super.tick();
         if (isReachedTarget()) {
             //Only start if entity has stopped because eating and moving animations cant stack
-            if (entity.level.getBlockEntity(getMoveToTarget()) instanceof FeederBlockEntity feeder && Math.abs(entity.animationSpeed) <= Util.SWING_ANIM_THRESHOLD) {
+            Vec3 velocity = entity.getDeltaMovement();
+            float avgVelocity = (float)(Math.abs(velocity.x) + Math.abs(velocity.z) / 2f);
+            if (entity.level().getBlockEntity(getMoveToTarget()) instanceof FeederBlockEntity feeder && avgVelocity < Util.SWING_ANIM_THRESHOLD) {
                 if (entity.getHunger() < entity.getMaxHunger()) {
                     //Prevent overfeeding when goal is not done due to the running animation
                     feeder.feedDinosaur(entity);
                 }
                 entity.heal(0.1f);
-                if (entity.level.getGameTime() > animEndTick) {
+                if (entity.level().getGameTime() > animEndTick) {
                     AnimationInfo animationInfo = entity.nextEatingAnimation();
                     entity.getAnimationLogic().triggerAnimation(AnimationLogic.EAT_CTRL, animationInfo, AnimationCategory.EAT);
-                    animEndTick = (long) (entity.level.getGameTime() + animationInfo.animation.animationLength);
-                    entity.gameEvent(GameEvent.EAT, entity.eyeBlockPosition());
+                    animEndTick = (long) (entity.level().getGameTime() + animationInfo.animation.length());
+                    entity.gameEvent(GameEvent.EAT);
                 }
             }
         }
@@ -77,7 +80,7 @@ public class EatFromFeederGoal extends MoveToFoodGoal {
         BlockPos mobPos = entity.blockPosition();
         //chunkRadius of 2 is 25 chunks. Should not be too slow
         Optional<BlockPos> target = ChunkPos.rangeClosed(new ChunkPos(mobPos), chunkRadius)
-                .flatMap(chunkPos -> entity.level.getChunk(chunkPos.x, chunkPos.z).getBlockEntities().entrySet().stream())
+                .flatMap(chunkPos -> entity.level().getChunk(chunkPos.x, chunkPos.z).getBlockEntities().entrySet().stream())
                 .filter(entry -> isValidTarget(entry.getKey(), entry.getValue()))
                 .map(Map.Entry::getKey)
                 .min(Comparator.comparingInt(pos -> pos.distManhattan(mobPos)));

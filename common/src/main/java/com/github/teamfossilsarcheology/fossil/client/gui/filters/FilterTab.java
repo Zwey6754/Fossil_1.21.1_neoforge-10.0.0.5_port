@@ -1,24 +1,17 @@
 package com.github.teamfossilsarcheology.fossil.client.gui.filters;
 
 import com.github.teamfossilsarcheology.fossil.FossilMod;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.architectury.hooks.client.screen.ScreenAccess;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.Holder;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -60,7 +53,7 @@ public class FilterTab {
         List<Item> list = new ArrayList<>();
         var enabledButton = buttons.stream().filter(button -> button.filter.enabled).findFirst();
         if (enabledButton.isPresent()) {
-            var optional = Registry.ITEM.getTag(enabledButton.get().filter.tag);
+            var optional = BuiltInRegistries.ITEM.getTag(enabledButton.get().filter.tag);
             if (optional.isPresent()) {
                 list = optional.get().stream().map(Holder::value).toList();
             }
@@ -68,13 +61,21 @@ public class FilterTab {
         return list;
     }
 
+    public void filterItems(CreativeModeInventoryScreen screen) {
+        screen.getMenu().items.clear();
+        List<ItemStack> stacks = new ArrayList<>(CreativeModeInventoryScreen.selectedTab.getDisplayItems());
+        var enabledButton = buttons.stream().filter(button -> button.filter.enabled).findFirst();
+        enabledButton.ifPresent(filterButton -> stacks.removeIf(stack -> !stack.is(filterButton.filter.tag)));
+        screen.getMenu().items.addAll(stacks);
+    }
+
     public Optional<TagKey<Item>> getTag() {
         var enabledButton = buttons.stream().filter(button -> button.filter.enabled).findFirst();
         return enabledButton.map(filterButton -> filterButton.filter.tag);
     }
 
-    public void renderButtons(PoseStack poseStack, int mouseX, int mouseY, float partialTicks) {
-        buttons.forEach(button -> button.render(poseStack, mouseX, mouseY, partialTicks));
+    public void renderButtons(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+        buttons.forEach(button -> button.render(guiGraphics, mouseX, mouseY, partialTicks));
     }
 
     private void enableButton(FilterButton button) {
@@ -86,15 +87,6 @@ public class FilterTab {
             }
             button.filter.enabled = true;
         }
-    }
-
-    public void filterItems(CreativeModeInventoryScreen screen) {
-        screen.getMenu().items.clear();
-        NonNullList<ItemStack> stacks = NonNullList.create();
-        CreativeModeTab.TABS[screen.getSelectedTab()].fillItemList(stacks);
-        var enabledButton = buttons.stream().filter(button -> button.filter.enabled).findFirst();
-        enabledButton.ifPresent(filterButton -> stacks.removeIf(stack -> !stack.is(filterButton.filter.tag)));
-        screen.getMenu().items.addAll(stacks);
     }
 
     public void enableButtons() {
@@ -111,7 +103,7 @@ public class FilterTab {
         private final boolean left;
 
         public FilterButton(Screen screen, int i, int j, boolean left, Filter filter, OnPress onPress) {
-            super(i, j, 32, 28, TextComponent.EMPTY, onPress);
+            super(i, j, 32, 28, Component.empty(), onPress, DEFAULT_NARRATION);
             this.screen = screen;
             this.left = left;
             this.filter = filter;
@@ -127,17 +119,13 @@ public class FilterTab {
         }
 
         @Override
-        public void renderButton(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
-            RenderSystem.setShaderTexture(0, FILTER_TEXTURE);
-            ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
             float j = left ? 0 : 64;
             j = filter.enabled ? j + 32 : j;
-            GuiComponent.blit(poseStack, x, y, 0, j, 0, 32, 28, 128, 128);
-            itemRenderer.blitOffset = 100;
-            itemRenderer.renderAndDecorateItem(filter.icon, x + 8, y + 6);
-            itemRenderer.blitOffset = 0;
-            if (mouseX > x && mouseY > y && mouseX < x + 32 && mouseY < y + 28) {
-                screen.renderTooltip(poseStack, filter.tooltip, mouseX, mouseY);
+            guiGraphics.blit(FILTER_TEXTURE, getX(), getY(), 0, j, 0, 32, 28, 128, 128);
+            guiGraphics.renderItem(filter.icon, getX() + 8, getY() + 6);
+            if (mouseX > getX() && mouseY > getY() && mouseX < getX() + 32 && mouseY < getY() + 28) {
+                guiGraphics.renderTooltip(Minecraft.getInstance().font, filter.tooltip, mouseX, mouseY);
             }
         }
     }
@@ -151,7 +139,7 @@ public class FilterTab {
         public Filter(TagKey<Item> tag, ItemStack icon) {
             this.tag = tag;
             this.icon = icon;
-            this.tooltip = new TranslatableComponent("filter.fossil." + tag.location().getPath());
+            this.tooltip = Component.translatable("filter.fossil." + tag.location().getPath());
         }
     }
 }

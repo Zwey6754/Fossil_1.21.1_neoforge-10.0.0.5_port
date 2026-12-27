@@ -4,7 +4,6 @@ import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistor
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricEntityInfo;
 import com.github.teamfossilsarcheology.fossil.sounds.ModSounds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
@@ -23,17 +22,17 @@ public class Tyrannosaurus extends Prehistoric {
     @Override
     public @NotNull Component getName() {
         if (getVariantId().equals("april_fools")) {
-            return new TextComponent("Nanotyrannus");
+            return Component.literal("Nanotyrannus");
         }
         return super.getName();
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1, 0.6f);
+            return super.getDefaultDimensions(poseIn).scale(1, 0.6f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -49,11 +48,6 @@ public class Tyrannosaurus extends Prehistoric {
     @Override
     public float getTargetScale() {
         return 2;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.9f;
     }
 
     @Nullable

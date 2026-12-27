@@ -4,7 +4,6 @@ import com.github.teamfossilsarcheology.fossil.FossilMod;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFixUtils;
 import com.mojang.datafixers.DataFixer;
 import com.mojang.datafixers.DataFixerBuilder;
@@ -19,6 +18,7 @@ import net.minecraft.util.datafix.fixes.*;
 import net.minecraft.util.datafix.schemas.NamespacedSchema;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.BiFunction;
@@ -36,17 +36,16 @@ public class ModDataFixers {
             DataFixerBuilder builder = new DataFixerBuilder(FossilMod.DATA_FIXER_VERSION);
             addFixers(builder, baseScheme);
 
-            ExecutorService executor = Executors.newSingleThreadExecutor(new ThreadFactoryBuilder().setNameFormat("Fossil Datafixer").setDaemon(true).setPriority(1).build());
-            dataFixer = builder.build(executor);
+            dataFixer = builder.build().fixer();
         } catch (Exception e) {
             FossilMod.LOGGER.error("Failed to build DataFixer", e);
         }
     }
 
-    public static <T extends JsonElement> Dynamic<T> injectDataFixers(DSL.TypeReference typeReference, Dynamic<T> dynamic) {
+    public static <T extends JsonElement> Dynamic<T> injectDataFixers(DataFixTypes type, Dynamic<T> dynamic) {
         if (dataFixer != null) {
             int modDataVersion = dynamic.get(DATA_KEY).asInt(0);
-            dynamic = dataFixer.update(typeReference, dynamic, modDataVersion, FossilMod.DATA_FIXER_VERSION);
+            dynamic = type.update(dataFixer, dynamic, modDataVersion, FossilMod.DATA_FIXER_VERSION);
         }
         return dynamic.remove(DATA_KEY);
     }
@@ -54,7 +53,7 @@ public class ModDataFixers {
     public static CompoundTag injectDataFixers(DataFixTypes type, CompoundTag compoundTag) {
         if (dataFixer != null) {
             int modDataVersion = compoundTag.getInt(DATA_KEY);
-            return (CompoundTag) dataFixer.update(type.getType(), new Dynamic<>(NbtOps.INSTANCE, compoundTag), modDataVersion, FossilMod.DATA_FIXER_VERSION).getValue();
+            return (CompoundTag) type.update(dataFixer, new Dynamic<>(NbtOps.INSTANCE, compoundTag), modDataVersion, FossilMod.DATA_FIXER_VERSION).getValue();
         }
         return compoundTag;
     }
@@ -80,7 +79,7 @@ public class ModDataFixers {
         builder.addFixer(new ItemBoneFix(schemaV2, true));
         // Maps old sturgeon to white_sturgeon
         builder.addFixer(ItemRenameFix.create(schemaV2, "sturgeon item renamer", createRenamer(SturgeonRenameFix.RENAMED_ITEMS)));
-        builder.addFixer(new RecipesRenameFix(schemaV2, false, "sturgeon recipe renamer", createRenamer(SturgeonRenameFix.RENAMED_RECIPES)));
+        builder.addFixer(new NamespacedTypeRenameFix(schemaV2, "sturgeon recipe renamer", References.RECIPE, createRenamer(SturgeonRenameFix.RENAMED_RECIPES)));
         builder.addFixer(new AdvancementsRenameFix(schemaV2, false, "sturgeon recipe advancement renamer", createRenamer(SturgeonRenameFix.RENAMED_ADVANCEMENTS)));
         builder.addFixer(new SturgeonRenameFix(schemaV2, true));
         builder.addFixer(new SturgeonAdvancementFix(schemaV2, false));

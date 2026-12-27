@@ -1,7 +1,0 @@
-{
-  "type": "fossil:culture_vat",
-  "input": {
-    "item": "fossil:bee_dna"
-  },
-  "result": "fossil:artificial_honeycomb"
-}

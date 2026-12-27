@@ -1,5 +1,9 @@
 {
   "variants": {
+    "facing=east": {
+      "model": "fossil:block/skull_lantern",
+      "y": 90
+    },
     "facing=north": {
       "model": "fossil:block/skull_lantern"
     },
@@ -10,10 +14,6 @@
     "facing=west": {
       "model": "fossil:block/skull_lantern",
       "y": 270
-    },
-    "facing=east": {
-      "model": "fossil:block/skull_lantern",
-      "y": 90
     }
   }
 }

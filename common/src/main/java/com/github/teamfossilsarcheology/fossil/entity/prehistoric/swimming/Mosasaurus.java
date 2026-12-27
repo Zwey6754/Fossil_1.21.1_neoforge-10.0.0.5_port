@@ -55,11 +55,6 @@ public class Mosasaurus extends PrehistoricSwimming {
         return getAllAnimations().get(GRAB);
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.75f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

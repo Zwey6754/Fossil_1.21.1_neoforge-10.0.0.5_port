@@ -31,7 +31,7 @@ public class BerryItem extends Item {
     @Override
     public @NotNull InteractionResult useOn(UseOnContext context) {
         InteractionResult interactionResult = place(new BlockPlaceContext(context));
-        if (!interactionResult.consumesAction() && isEdible()) {
+        if (!interactionResult.consumesAction() && components().get(net.minecraft.core.component.DataComponents.FOOD) != null) {
             InteractionResult interactionResult2 = use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
             return interactionResult2 == InteractionResult.CONSUME ? InteractionResult.CONSUME_PARTIAL : interactionResult2;
         } else {

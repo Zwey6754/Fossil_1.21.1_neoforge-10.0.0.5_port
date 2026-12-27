@@ -35,11 +35,11 @@ public class Sarcosuchus extends PrehistoricSwimming {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(0.8f, 0.7f);
+            return super.getDefaultDimensions(poseIn).scale(0.8f, 0.7f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -55,11 +55,6 @@ public class Sarcosuchus extends PrehistoricSwimming {
     @Override
     public float getTargetScale() {
         return 2;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.4f;
     }
 
     @Override

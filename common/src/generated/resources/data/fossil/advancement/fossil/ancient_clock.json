@@ -1,0 +1,44 @@
+{
+  "parent": "fossil:fossil/kill_anu",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": "fossil:ancient_chest"
+              }
+            }
+          },
+          {
+            "condition": "minecraft:match_tool",
+            "predicate": {
+              "items": "fossil:ancient_key"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:item_used_on_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.fossil.ancient_clock.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "fossil:ancient_chest"
+    },
+    "title": {
+      "translate": "advancements.fossil.ancient_clock.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

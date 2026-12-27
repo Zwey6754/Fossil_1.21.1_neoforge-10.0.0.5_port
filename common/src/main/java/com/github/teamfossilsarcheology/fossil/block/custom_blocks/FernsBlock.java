@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -13,12 +14,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.material.Material;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Random;
 
 public class FernsBlock extends BushBlock implements BonemealableBlock {
     public static final int LOWER_MAX_AGE = 4;
@@ -29,8 +29,13 @@ public class FernsBlock extends BushBlock implements BonemealableBlock {
             16), Block.box(0, 0, 0, 16, 3, 16), Block.box(0, 0, 0, 16, 3, 16), Block.box(0, 0, 0, 16, 4, 16)};
 
     public FernsBlock() {
-        super(BlockBehaviour.Properties.of(Material.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.CROP));
+        super(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).pushReaction(PushReaction.DESTROY).noCollission().randomTicks().instabreak().sound(SoundType.CROP));
         this.registerDefaultState(stateDefinition.any().setValue(AGE, 0));
+    }
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BushBlock> codec() {
+        return com.mojang.serialization.MapCodec.unit(this);
     }
 
     public static boolean isUnderTree(BlockGetter level, BlockPos pos) {
@@ -61,12 +66,12 @@ public class FernsBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, Random random) {
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         super.randomTick(state, level, pos, random);
         tryAgeUp(state, level, pos, random);
     }
 
-    private void tryAgeUp(BlockState state, ServerLevel level, BlockPos pos, Random random) {
+    private void tryAgeUp(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!isUpper(state) && random.nextInt(FossilConfig.getInt(FossilConfig.FERN_TICK_RATE)) == 0) {
             ageUp(state, level, pos);
         }
@@ -122,7 +127,7 @@ public class FernsBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    public boolean isValidBonemealTarget(BlockGetter level, BlockPos pos, BlockState state, boolean isClient) {
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
         BlockPos lowerPos = isUpper(state) ? pos.below() : pos;
         BlockState lowerState = level.getBlockState(lowerPos);
         if (!lowerState.is(this) || isUpper(lowerState)) {
@@ -139,12 +144,12 @@ public class FernsBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    public boolean isBonemealSuccess(Level level, Random random, BlockPos pos, BlockState state) {
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
         return true;
     }
 
     @Override
-    public void performBonemeal(ServerLevel level, Random random, BlockPos pos, BlockState state) {
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
         BlockPos lowerPos = isUpper(state) ? pos.below() : pos;
         BlockState lowerState = level.getBlockState(lowerPos);
         if (lowerState.is(this) && !isUpper(lowerState)) {

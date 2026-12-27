@@ -17,15 +17,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib3.core.util.Color;
+import software.bernie.geckolib.util.Color;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 public class InstructionRenderer {
-    static Map<BlockPos, Integer> countAtPos = new Object2IntOpenHashMap<>();
-    static List<Pair<Vec3, Instruction>> texts = new ArrayList<>();
+    private static final Map<BlockPos, Integer> countAtPos = new Object2IntOpenHashMap<>();
+    private static final List<Pair<Vec3, Instruction>> texts = new ArrayList<>();
     public static Vec3 rulerStartPos;
     public static Vec3 rulerEndPos;
 
@@ -53,10 +53,10 @@ public class InstructionRenderer {
                     addPosition(poseStack, buffer, instruction, moveTo.target, Color.WHITE);
                     currentPos = moveTo.target;
                 } else if (instruction instanceof Instruction.LeapLand leapLand) {
-                    addPosition(poseStack, buffer, instruction, new BlockPos(leapLand.location), Color.GREEN);
+                    addPosition(poseStack, buffer, instruction, BlockPos.containing(leapLand.location), Color.GREEN);
                     Vec3 pos = leapLand.locationAbove;
                     LevelRenderer.renderLineBox(poseStack, buffer.getBuffer(RenderType.LINES), new AABB(pos.x - 0.05, pos.y, pos.z - 0.05, pos.x + 0.05, pos.y + 0.05, pos.z + 0.05), 1, 0, 1, 1);
-                    currentPos = new BlockPos(leapLand.location);
+                    currentPos = BlockPos.containing(leapLand.location);
                 } else if (instruction instanceof Instruction.PlayAnim playAnim) {
                 } else if (instruction instanceof Instruction.Idle idle) {
                     int stack = countAtPos.compute(currentPos, (blockPos, count) -> count == null ? 1 : count + 1);

@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib.animation.AnimatableManager;
 
 import java.util.Objects;
 
@@ -51,22 +51,22 @@ public abstract class PrehistoricLeaping extends Prehistoric {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(LEAPING, false);
-        entityData.define(LEAP_STARTED, false);
-        entityData.define(LEAP_RIDING, false);
-        entityData.define(LEAP_FLYING, false);
-        entityData.define(LEAP_LANDING, false);
-        entityData.define(LEAP_TARGET_ID, -1);
-        entityData.define(LANDING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LEAPING, false);
+        builder.define(LEAP_STARTED, false);
+        builder.define(LEAP_RIDING, false);
+        builder.define(LEAP_FLYING, false);
+        builder.define(LEAP_LANDING, false);
+        builder.define(LEAP_TARGET_ID, -1);
+        builder.define(LANDING, false);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         if (LEAP_RIDING.equals(key)) {
             if (entityData.get(LEAP_RIDING) && entityData.get(LEAP_TARGET_ID) >= 0) {
-                startRiding(Objects.requireNonNull(level.getEntity(entityData.get(LEAP_TARGET_ID))), true);
+                startRiding(Objects.requireNonNull(level().getEntity(entityData.get(LEAP_TARGET_ID))), true);
             } else {
                 stopRiding();
             }
@@ -74,10 +74,8 @@ public abstract class PrehistoricLeaping extends Prehistoric {
         super.onSyncedDataUpdated(key);
     }
 
-    @Override
-    public double getMyRidingOffset() {
-        return -0.025;
-    }
+    //1.21.1: getMyRidingOffset() removed. The small -0.025 riding offset is cosmetic; TODO(Phase 5) re-apply
+    //via getVehicleAttachmentPoint / EntityAttachments if the riding pose looks off.
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -134,16 +132,14 @@ public abstract class PrehistoricLeaping extends Prehistoric {
     }
 
     @Override
-    public void registerControllers(AnimationData data) {
-        var controller = new PausableAnimationController<>(
-                this, AnimationLogic.IDLE_CTRL, 5, getAnimationLogic()::leapingPredicate);
-        data.addAnimationController(controller);
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
+        var controller = new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 5, getAnimationLogic()::leapingPredicate);
         registerGenericListeners(controller, effect -> {
-            if ("land".equals(effect) && isOnGround()) {
-                BlockState below = level.getBlockState(new BlockPos(getX(), getY() - 0.2, getZ()));
+            if ("land".equals(effect) && onGround()) {
+                BlockState below = level().getBlockState(BlockPos.containing(getX(), getY() - 0.2, getZ()));
                 if (below.getRenderShape() != RenderShape.INVISIBLE) {
                     Vec3 vec3 = getDeltaMovement();
-                    level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, below),
+                    level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, below),
                             getX() + (random.nextDouble() - 0.5) * (double) getBbWidth() / 2,
                             getY(),
                             getZ() + (random.nextDouble() - 0.5) * (double) getBbWidth() / 2,
@@ -152,9 +148,11 @@ public abstract class PrehistoricLeaping extends Prehistoric {
                 }
             }
         }, sound -> {});
-        data.addAnimationController(new PausableAnimationController<>(
-                this, AnimationLogic.ATTACK_CTRL, 0, getAnimationLogic()::attackPredicate));
-        registerEatController(data);
+        registerControllerWithTriggers(controllerRegistrar, controller);
+
+        var attackController = new PausableAnimationController<>(this, AnimationLogic.ATTACK_CTRL, 5, getAnimationLogic()::attackPredicate);
+        registerControllerWithTriggers(controllerRegistrar, attackController);
+        registerEatController(controllerRegistrar);
     }
 
     class LeapMoveControl extends SmoothTurningMoveControl {

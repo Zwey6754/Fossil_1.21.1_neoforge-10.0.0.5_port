@@ -14,13 +14,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.core.builder.Animation;
-import software.bernie.geckolib3.core.keyframe.BoneAnimation;
-import software.bernie.geckolib3.core.keyframe.KeyFrame;
-import software.bernie.geckolib3.core.keyframe.VectorKeyFrameList;
-import software.bernie.geckolib3.file.AnimationFile;
-import software.bernie.geckolib3.resource.GeckoLibCache;
-import software.bernie.shadowed.eliotlash.mclib.math.IValue;
+import software.bernie.geckolib.cache.GeckoLibCache;
+import software.bernie.geckolib.animation.Animation;
+import software.bernie.geckolib.animation.keyframe.BoneAnimation;
+import software.bernie.geckolib.animation.keyframe.Keyframe;
+import software.bernie.geckolib.animation.keyframe.KeyframeStack;
+import software.bernie.geckolib.animation.keyframe.event.data.CustomInstructionKeyframeData;
+import software.bernie.geckolib.animation.keyframe.event.data.ParticleKeyframeData;
+import software.bernie.geckolib.animation.keyframe.event.data.SoundKeyframeData;
+import software.bernie.geckolib.loading.math.MathValue;
+import software.bernie.geckolib.loading.object.BakedAnimations;
 
 import java.util.*;
 
@@ -49,23 +52,26 @@ public class ClientAnimationInfoLoader extends AnimationInfoLoader<ClientAnimati
                 double blockSpeed = animationObj.has("blocks_per_second") ? GsonHelper.getAsDouble(animationObj, "blocks_per_second") : 0;
                 innerBuilder.put(entry.getKey(), blockSpeed);
             }
-            ResourceLocation path = FossilMod.location("animations/" + fileEntry.getKey().getPath() + ".animation.json");
+            ResourceLocation path = FossilMod.location("animations/entity/" + fileEntry.getKey().getPath() + ".animation.json");
             data.put(path, innerBuilder.build());
         }
 
         //Client side. Copy from geckolib
         ImmutableMap.Builder<ResourceLocation, BakedAnimationInfo<ClientAnimationInfo>> builder = ImmutableMap.builder();
-        for (Map.Entry<ResourceLocation, AnimationFile> fileEntry : GeckoLibCache.getInstance().getAnimations().entrySet()) {
+        for (Map.Entry<ResourceLocation, BakedAnimations> fileEntry : GeckoLibCache.getBakedAnimations().entrySet()) {
             if (!fileEntry.getKey().getNamespace().equals(FossilMod.MOD_ID)) {
                 continue;
             }
             Map<String, ClientAnimationInfo> bakedMap = new Object2ObjectOpenHashMap<>();
             for (Map.Entry<String, Animation> animationEntry : fileEntry.getValue().animations().entrySet()) {
+                if (animationEntry.getValue() == null) {
+                    continue;
+                }
                 double blocksPerSecond = data.getOrDefault(fileEntry.getKey(), new HashMap<>()).getOrDefault(animationEntry.getKey(), 0.0);
                 bakedMap.put(animationEntry.getKey(), new ClientAnimationInfo(animationEntry.getValue(), blocksPerSecond));
                 if (AnimationCategory.WALK.canMapAnimation(animationEntry.getKey())) {
                     Animation backwards = createBackwardsWalk(animationEntry.getValue());
-                    bakedMap.put(backwards.animationName, new ClientAnimationInfo(backwards, blocksPerSecond));
+                    bakedMap.put(backwards.name(), new ClientAnimationInfo(backwards, blocksPerSecond));
                 }
             }
             builder.put(fileEntry.getKey(), new BakedAnimationInfo<>(bakedMap));
@@ -99,50 +105,51 @@ public class ClientAnimationInfoLoader extends AnimationInfoLoader<ClientAnimati
     }
 
     private Animation createBackwardsWalk(Animation walk) {
-        Animation anim = new Animation();
-        anim.animationName = walk.animationName + "_backwards";
-        anim.animationLength = walk.animationLength;
-        anim.loop = walk.loop;
         List<BoneAnimation> bones = new ArrayList<>();
-        for (BoneAnimation boneAnimation : walk.boneAnimations) {
-            BoneAnimation newBoneAnimation = new BoneAnimation(boneAnimation.boneName);
+        for (BoneAnimation boneAnimation : walk.boneAnimations()) {
+            var xKeyFrames = reverseKeyFrames(boneAnimation.positionKeyFrames().xKeyframes());
+            var yKeyFrames = reverseKeyFrames(boneAnimation.positionKeyFrames().yKeyframes());
+            var zKeyFrames = reverseKeyFrames(boneAnimation.positionKeyFrames().zKeyframes());
+            KeyframeStack<Keyframe<MathValue>> pos = new KeyframeStack<>(xKeyFrames, yKeyFrames, zKeyFrames);
 
-            VectorKeyFrameList<KeyFrame<IValue>> pos = new VectorKeyFrameList<>();
-            pos.xKeyFrames = reverseKeyFrames(boneAnimation.positionKeyFrames.xKeyFrames);
-            pos.yKeyFrames = reverseKeyFrames(boneAnimation.positionKeyFrames.yKeyFrames);
-            pos.zKeyFrames = reverseKeyFrames(boneAnimation.positionKeyFrames.zKeyFrames);
-            newBoneAnimation.positionKeyFrames = pos;
+            xKeyFrames = reverseKeyFrames(boneAnimation.rotationKeyFrames().xKeyframes());
+            yKeyFrames = reverseKeyFrames(boneAnimation.rotationKeyFrames().yKeyframes());
+            zKeyFrames = reverseKeyFrames(boneAnimation.rotationKeyFrames().zKeyframes());
+            KeyframeStack<Keyframe<MathValue>> rot = new KeyframeStack<>(xKeyFrames, yKeyFrames, zKeyFrames);
 
-            VectorKeyFrameList<KeyFrame<IValue>> rot = new VectorKeyFrameList<>();
-            rot.xKeyFrames = reverseKeyFrames(boneAnimation.rotationKeyFrames.xKeyFrames);
-            rot.yKeyFrames = reverseKeyFrames(boneAnimation.rotationKeyFrames.yKeyFrames);
-            rot.zKeyFrames = reverseKeyFrames(boneAnimation.rotationKeyFrames.zKeyFrames);
-            newBoneAnimation.rotationKeyFrames = rot;
-
-            VectorKeyFrameList<KeyFrame<IValue>> scale = new VectorKeyFrameList<>();
-            scale.xKeyFrames = reverseKeyFrames(boneAnimation.scaleKeyFrames.xKeyFrames);
-            scale.yKeyFrames = reverseKeyFrames(boneAnimation.scaleKeyFrames.yKeyFrames);
-            scale.zKeyFrames = reverseKeyFrames(boneAnimation.scaleKeyFrames.zKeyFrames);
-            newBoneAnimation.scaleKeyFrames = scale;
+            xKeyFrames = reverseKeyFrames(boneAnimation.scaleKeyFrames().xKeyframes());
+            yKeyFrames = reverseKeyFrames(boneAnimation.scaleKeyFrames().yKeyframes());
+            zKeyFrames = reverseKeyFrames(boneAnimation.scaleKeyFrames().zKeyframes());
+            KeyframeStack<Keyframe<MathValue>> scale = new KeyframeStack<>(xKeyFrames, yKeyFrames, zKeyFrames);
+            BoneAnimation newBoneAnimation = new BoneAnimation(boneAnimation.boneName(), rot, pos, scale);
 
             bones.add(newBoneAnimation);
         }
-        anim.boneAnimations = bones;
-        anim.soundKeyFrames = reverseList(walk.soundKeyFrames);
-        anim.particleKeyFrames = reverseList(walk.particleKeyFrames);
-        anim.customInstructionKeyframes = reverseList(walk.customInstructionKeyframes);
-        return anim;
+        var keyframes = new Animation.Keyframes(reverseKeyFrames(walk.keyFrames().sounds()), reverseKeyFrames(walk.keyFrames().particles()), reverseKeyFrames(walk.keyFrames().customInstructions()));
+        return new Animation(walk.name() + "_backwards", walk.length(), walk.loopType(), bones.toArray(BoneAnimation[]::new), keyframes);
     }
 
-    private List<KeyFrame<IValue>> reverseKeyFrames(List<KeyFrame<IValue>> list) {
+    private List<Keyframe<MathValue>> reverseKeyFrames(List<Keyframe<MathValue>> list) {
         return reverseList(list).stream().map(this::reverseKeyFrame).toList();
     }
 
-    private KeyFrame<IValue> reverseKeyFrame(KeyFrame<IValue> keyFrame) {
-        if (keyFrame instanceof CatmullRomKeyFrame catmullRom) {
-            return catmullRom.reversed();
+    private Keyframe<MathValue> reverseKeyFrame(Keyframe<MathValue> keyFrame) {
+        if (CatmullRomKeyFrame.isCatmullRom(keyFrame)) {
+            return CatmullRomKeyFrame.reversed(keyFrame);
         }
-        return new KeyFrame<>(keyFrame.getLength(), keyFrame.getEndValue(), keyFrame.getStartValue(), keyFrame.easingType, keyFrame.easingArgs);
+        return new Keyframe<>(keyFrame.length(), keyFrame.endValue(), keyFrame.startValue(), keyFrame.easingType(), keyFrame.easingArgs());
+    }
+
+    private SoundKeyframeData[] reverseKeyFrames(SoundKeyframeData[] array) {
+        return reverseList(Arrays.stream(array).toList()).stream().map(f -> new SoundKeyframeData(f.getStartTick(), f.getSound())).toArray(SoundKeyframeData[]::new);
+    }
+
+    private ParticleKeyframeData[] reverseKeyFrames(ParticleKeyframeData[] array) {
+        return reverseList(Arrays.stream(array).toList()).stream().map(f -> new ParticleKeyframeData(f.getStartTick(), f.getEffect(), f.getLocator(), f.script())).toArray(ParticleKeyframeData[]::new);
+    }
+
+    private CustomInstructionKeyframeData[] reverseKeyFrames(CustomInstructionKeyframeData[] array) {
+        return reverseList(Arrays.stream(array).toList()).stream().map(f -> new CustomInstructionKeyframeData(f.getStartTick(), f.getInstructions())).toArray(CustomInstructionKeyframeData[]::new);
     }
 
     private <T> List<T> reverseList(List<T> list) {

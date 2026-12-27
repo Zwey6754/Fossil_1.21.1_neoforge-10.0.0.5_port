@@ -24,11 +24,11 @@ public class Smilodon extends Prehistoric {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1, 0.6f);
+            return super.getDefaultDimensions(poseIn).scale(1, 0.6f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -44,11 +44,6 @@ public class Smilodon extends Prehistoric {
     @Override
     public float getTargetScale() {
         return 2;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * (wasTouchingWater ? 0.8f : 0.9f);
     }
 
     @Nullable

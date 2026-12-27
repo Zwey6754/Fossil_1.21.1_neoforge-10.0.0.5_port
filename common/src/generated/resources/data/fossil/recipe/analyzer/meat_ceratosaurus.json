@@ -1,0 +1,15 @@
+{
+  "type": "fossil:analyzer",
+  "input": {
+    "item": "fossil:meat_ceratosaurus"
+  },
+  "outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "fossil:ceratosaurus_dna"
+      },
+      "weight": 100.0
+    }
+  ]
+}

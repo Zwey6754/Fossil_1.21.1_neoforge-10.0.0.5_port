@@ -1,7 +1,0 @@
-{
-  "type": "fossil:culture_vat",
-  "input": {
-    "item": "fossil:arthropleura_dna"
-  },
-  "result": "fossil:egg_item_arthropleura"
-}

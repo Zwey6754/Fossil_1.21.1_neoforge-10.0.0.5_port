@@ -4,11 +4,11 @@ import com.github.teamfossilsarcheology.fossil.entity.animation.*;
 import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib.animatable.GeoEntity;
 
 import java.util.Map;
 
-public interface PrehistoricAnimatable<T extends Mob & PrehistoricAnimatable<T>> extends IAnimatable {
+public interface PrehistoricAnimatable<T extends Mob & PrehistoricAnimatable<T>> extends GeoEntity {
     default @Nullable AnimationInfo getRandomAnimation(AnimationCategory category) {
         var animations = getAnimations().get(category);
         return animations.getRandomAnimation((T) this);

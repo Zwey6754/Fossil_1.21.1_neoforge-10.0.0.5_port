@@ -1,17 +1,17 @@
 package com.github.teamfossilsarcheology.fossil.recipe;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import dev.architectury.core.AbstractRecipeSerializer;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.Container;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -26,26 +26,24 @@ import java.util.function.Supplier;
  *
  * @see ModRecipes#getFuelDuration(Level, RecipeType, ItemStack)
  */
-public class MachineFuel implements Recipe<Container> {
-    private final ResourceLocation id;
+public class MachineFuel implements Recipe<RecipeInput> {
     private final Ingredient fuel;
     private final int duration;
     private final Serializer serializer;
 
-    protected MachineFuel(ResourceLocation id, Ingredient fuel, int duration, Serializer serializer) {
-        this.id = id;
+    protected MachineFuel(Ingredient fuel, int duration, Serializer serializer) {
         this.fuel = fuel;
         this.duration = duration;
         this.serializer = serializer;
     }
 
     @Override
-    public boolean matches(Container container, @NotNull Level level) {
+    public boolean matches(RecipeInput container, @NotNull Level level) {
         return fuel.test(container.getItem(0));
     }
 
     @Override
-    public @NotNull ItemStack assemble(@NotNull Container container) {
+    public @NotNull ItemStack assemble(RecipeInput container, HolderLookup.Provider registries) {
         return ItemStack.EMPTY;
     }
 
@@ -55,7 +53,7 @@ public class MachineFuel implements Recipe<Container> {
     }
 
     @Override
-    public @NotNull ItemStack getResultItem() {
+    public @NotNull ItemStack getResultItem(HolderLookup.Provider registries) {
         return ItemStack.EMPTY;
     }
 
@@ -67,11 +65,6 @@ public class MachineFuel implements Recipe<Container> {
     @Override
     public boolean isSpecial() {
         return true;
-    }
-
-    @Override
-    public @NotNull ResourceLocation getId() {
-        return id;
     }
 
     @Override
@@ -92,7 +85,7 @@ public class MachineFuel implements Recipe<Container> {
         return duration;
     }
 
-    public static class Serializer extends AbstractRecipeSerializer<MachineFuel> {
+    public static class Serializer implements RecipeSerializer<MachineFuel> {
         private final Supplier<RecipeType<MachineFuel>> type;
 
         public Serializer(Supplier<RecipeType<MachineFuel>> type) {
@@ -100,27 +93,20 @@ public class MachineFuel implements Recipe<Container> {
         }
 
         @Override
-        public @NotNull MachineFuel fromJson(@NotNull ResourceLocation recipeId, @NotNull JsonObject json) {
-            JsonElement fuelJson = GsonHelper.isArrayNode(json, "fuel") ? GsonHelper.getAsJsonArray(json, "fuel") : GsonHelper.getAsJsonObject(json, "fuel");
-            Ingredient fuel = Ingredient.fromJson(fuelJson);
-            int duration = GsonHelper.getAsInt(json, "duration");
-            if (duration <= 0) {
-                throw new JsonParseException("Fuel duration must be positive but was " + duration + " in " + recipeId);
-            }
-            return new MachineFuel(recipeId, fuel, duration, this);
+        public @NotNull MapCodec<MachineFuel> codec() {
+            return RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    Ingredient.CODEC.fieldOf("fuel").forGetter(MachineFuel::getFuel),
+                    Codec.INT.fieldOf("duration").forGetter(MachineFuel::getDuration)
+            ).apply(instance, (fuel, duration) -> new MachineFuel(fuel, duration, this)));
         }
 
         @Override
-        public @NotNull MachineFuel fromNetwork(@NotNull ResourceLocation recipeId, @NotNull FriendlyByteBuf buffer) {
-            Ingredient fuel = Ingredient.fromNetwork(buffer);
-            int duration = buffer.readVarInt();
-            return new MachineFuel(recipeId, fuel, duration, this);
-        }
-
-        @Override
-        public void toNetwork(@NotNull FriendlyByteBuf buffer, MachineFuel recipe) {
-            recipe.fuel.toNetwork(buffer);
-            buffer.writeVarInt(recipe.duration);
+        public @NotNull StreamCodec<RegistryFriendlyByteBuf, MachineFuel> streamCodec() {
+            return StreamCodec.composite(
+                    Ingredient.CONTENTS_STREAM_CODEC, MachineFuel::getFuel,
+                    ByteBufCodecs.VAR_INT, MachineFuel::getDuration,
+                    (fuel, duration) -> new MachineFuel(fuel, duration, this)
+            );
         }
     }
 }

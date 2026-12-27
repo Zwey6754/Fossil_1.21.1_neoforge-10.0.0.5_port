@@ -5,11 +5,11 @@ import com.github.teamfossilsarcheology.fossil.client.gui.debug.DebugScreen;
 import com.github.teamfossilsarcheology.fossil.entity.PrehistoricSkeleton;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.DinosaurEgg;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistoric;
-import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricEntityInfo;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricFish;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
 import com.github.teamfossilsarcheology.fossil.util.Gender;
-import dev.architectury.networking.NetworkChannel;
+import com.github.teamfossilsarcheology.fossil.util.Version;
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
@@ -61,7 +61,7 @@ public class SyncDebugInfoMessage {
                 return;
             }
             if (player != null) {
-                if (player.level.isClientSide) {
+                if (player.level().isClientSide) {
                     if (Minecraft.getInstance().screen instanceof DebugScreen) {
                         if (DebugScreen.entity == null || DebugScreen.entity.getId() != entityId) {
                             return;
@@ -70,8 +70,8 @@ public class SyncDebugInfoMessage {
                         return;
                     }
                 }
-                if (player.level.getEntity(entityId) instanceof Prehistoric prehistoric) {
-                    if (!player.level.isClientSide) {
+                if (player.level().getEntity(entityId) instanceof Prehistoric prehistoric) {
+                    if (!player.level().isClientSide) {
                         prehistoric.setAgeInTicks(age);
                         prehistoric.setHunger(hunger);
                         prehistoric.moodSystem.setMood(mood);
@@ -83,15 +83,15 @@ public class SyncDebugInfoMessage {
                     prehistoric.refreshTexturePath();
                     prehistoric.refreshDimensions();
                     prehistoric.updateAbilities();
-                } else if (player.level.getEntity(entityId) instanceof PrehistoricSkeleton fossil) {
-                    fossil.setInfoType(PrehistoricEntityInfo.valueOf(enumString));
+                } else if (player.level().getEntity(entityId) instanceof PrehistoricSkeleton fossil) {
+                    fossil.setInfoType(enumString);
                     fossil.setAge(age);
-                } else if (player.level.getEntity(entityId) instanceof DinosaurEgg egg) {
+                } else if (player.level().getEntity(entityId) instanceof DinosaurEgg egg) {
                     egg.setHatchingTime(age);
-                } else if (player.level.getEntity(entityId) instanceof Animal animal && ModCapabilities.hasEmbryo(animal)) {
+                } else if (player.level().getEntity(entityId) instanceof Animal animal && ModCapabilities.hasEmbryo(animal)) {
                     ModCapabilities.setEmbryoProgress(animal, age);
                     ModCapabilities.syncMammalWithClient(animal, age, ModCapabilities.getEmbryo(animal));
-                } else if (player.level.getEntity(entityId) instanceof PrehistoricFish fisj) {
+                } else if (player.level().getEntity(entityId) instanceof PrehistoricFish fisj) {
                     fisj.setAge(age);
                     fisj.setScale(((float) matingCooldown) / 1000);
                 }
@@ -99,7 +99,7 @@ public class SyncDebugInfoMessage {
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(SyncDebugInfoMessage.class, SyncDebugInfoMessage::write, SyncDebugInfoMessage::new, SyncDebugInfoMessage::apply);
     }
 }

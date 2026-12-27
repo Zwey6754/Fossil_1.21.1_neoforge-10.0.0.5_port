@@ -3,8 +3,9 @@ package com.github.teamfossilsarcheology.fossil.network.debug;
 import com.github.teamfossilsarcheology.fossil.client.gui.debug.InstructionTab;
 import com.github.teamfossilsarcheology.fossil.client.gui.debug.instruction.Instruction;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistoric;
+import com.github.teamfossilsarcheology.fossil.util.Version;
+import com.github.teamfossilsarcheology.fossil.network.FossilNetworkChannel;
 import com.github.teamfossilsarcheology.fossil.network.MessageHandler;
-import dev.architectury.networking.NetworkChannel;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
@@ -36,8 +37,8 @@ public class InstructionMessage {
 
     private void apply(Supplier<NetworkManager.PacketContext> contextSupplier) {
         contextSupplier.get().queue(() -> {
-            Level level = contextSupplier.get().getPlayer().level;
-            Entity entity = contextSupplier.get().getPlayer().level.getEntity(entityId);
+            Level level = contextSupplier.get().getPlayer().level();
+            Entity entity = level.getEntity(entityId);
             if (entity instanceof Prehistoric prehistoric) {
                 if (level.isClientSide) {
                     if (InstructionTab.activeEntity == null || InstructionTab.activeEntity.getId() != entity.getId()) {
@@ -50,7 +51,7 @@ public class InstructionMessage {
         });
     }
 
-    public static void register(NetworkChannel channel) {
+    public static void register(FossilNetworkChannel channel) {
         channel.register(InstructionMessage.class, InstructionMessage::write, InstructionMessage::new, InstructionMessage::apply);
     }
 }

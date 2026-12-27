@@ -1,0 +1,49 @@
+{
+  "parent": "fossil:fossil/scarab_bow",
+  "criteria": {
+    "scarab_bow": {
+      "conditions": {
+        "items": [
+          {
+            "items": "fossil:scarab_bow",
+            "predicates": {
+              "minecraft:enchantments": [
+                {
+                  "enchantments": "minecraft:power",
+                  "levels": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.fossil.scarab_bow_max.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "components": {
+        "minecraft:enchantments": {
+          "levels": {
+            "minecraft:power": 6
+          }
+        }
+      },
+      "count": 1,
+      "id": "fossil:scarab_bow"
+    },
+    "title": {
+      "translate": "advancements.fossil.scarab_bow_max.title"
+    }
+  },
+  "requirements": [
+    [
+      "scarab_bow"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

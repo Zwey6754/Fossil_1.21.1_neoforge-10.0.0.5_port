@@ -2,183 +2,173 @@ package com.github.teamfossilsarcheology.fossil.compat.geckolib;
 
 import com.github.teamfossilsarcheology.fossil.entity.animation.PausableAnimationController;
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricAnimatable;
-import it.unimi.dsi.fastutil.doubles.Double2DoubleFunction;
-import org.apache.commons.lang3.tuple.Pair;
-import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.controller.AnimationController;
-import software.bernie.geckolib3.core.easing.EasingType;
-import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
-import software.bernie.geckolib3.core.keyframe.AnimationPoint;
-import software.bernie.geckolib3.core.keyframe.BoneAnimationQueue;
-import software.bernie.geckolib3.core.keyframe.KeyFrame;
-import software.bernie.geckolib3.core.manager.AnimationData;
-import software.bernie.geckolib3.core.molang.MolangParser;
-import software.bernie.geckolib3.core.processor.IBone;
-import software.bernie.geckolib3.core.snapshot.BoneSnapshot;
-import software.bernie.geckolib3.core.snapshot.DirtyTracker;
-import software.bernie.geckolib3.core.util.MathUtil;
+import com.github.teamfossilsarcheology.fossil.mixin.AnimatableManagerAccessor;
+import com.github.teamfossilsarcheology.fossil.mixin.AnimationControllerAccessor;
+import software.bernie.geckolib.animatable.GeoAnimatable;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.animation.*;
+import software.bernie.geckolib.animation.keyframe.AnimationPoint;
+import software.bernie.geckolib.animation.keyframe.BoneAnimationQueue;
+import software.bernie.geckolib.animation.state.BoneSnapshot;
 
-import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 public class AnimationProcessorOverride {
 
     /**
-     * Replaces parts of  {@link software.bernie.geckolib3.core.processor.AnimationProcessor#tickAnimation(IAnimatable, int, double, AnimationEvent, MolangParser, boolean) AnimationProcessor#tickAnimation}
+     * Replaces parts of  {@link AnimationProcessor#tickAnimation}
      * with the goal of making animations additive across controllers
      */
-    public static <T extends IAnimatable> void tickAdditiveAnimations(double seekTime, AnimationEvent<T> event, boolean reloadAnimations,
-                                                                      List<IBone> modelRendererList, MolangParser parser, boolean crashWhenCantFindBone,
-                                                                      AnimationData manager, Map<String, DirtyTracker> modelTracker,
-                                                                      Map<String, Pair<IBone, BoneSnapshot>> boneSnapshots) {
+    public static <T extends GeoAnimatable> void tickAdditiveAnimations(T animatable, GeoModel<T> model, double animTime, AnimationState<T> state, boolean reloadAnimations,
+                                                                        Map<String, GeoBone> bones, boolean crashWhenCantFindBone,
+                                                                        AnimatableManager<T> manager, Map<String, BoneSnapshot> boneSnapshots) {
         for (AnimationController<T> controller : manager.getAnimationControllers().values()) {
             if (reloadAnimations) {
-                controller.markNeedsReload();
+                controller.forceAnimationReset();
                 controller.getBoneAnimationQueues().clear();
             }
 
-            controller.isJustStarting = manager.isFirstTick;
+            ((AnimationControllerAccessor<?>) controller).setIsJustStarting(((AnimatableManagerAccessor) manager).isFirstTick());
 
-            // Set current controller to animation test event
-            event.setController(controller);
-
+            state.withController(controller);
             // Process animations and add new values to the point queues
-            controller.process(seekTime, event, modelRendererList, boneSnapshots, parser, crashWhenCantFindBone);
+            controller.process(model, state, bones, boneSnapshots, animTime, crashWhenCantFindBone);
         }
 
         //FA: Moved bone iteration to outer loop to have an easier time adding the animations
-        for (IBone bone : modelRendererList) {
-            DirtyTracker dirtyTracker = modelTracker.get(bone.getName());
-            if (dirtyTracker == null) {
-                continue;
-            }
+        for (GeoBone bone : bones.values()) {
             //FA: These are only true for the first animation. When false the previous bone value will be added to the new one
             boolean firstRot = true;
             boolean firstPos = true;
             boolean firstScale = true;
-            BoneSnapshot snapshot = boneSnapshots.get(bone.getName()).getRight();
+            BoneSnapshot snapshot = boneSnapshots.get(bone.getName());
             BoneSnapshot initialSnapshot = bone.getInitialSnapshot();
             for (AnimationController<T> controller : manager.getAnimationControllers().values()) {
-                if (!(controller instanceof PausableAnimationController<T> pause)) {
+                //FA: Stores only the initialSnapshot(for rotations) + the anim values of this specific controller.
+                //FA: These are used as the start values when this controller transitions to a new animation
+                BoneSnapshot transitionSnapshot = controller instanceof PausableAnimationController<T> pause ? pause.getTransitionSnapshot().get(bone.getName()) : null;
+                BoneAnimationQueue boneAnimation = controller.getBoneAnimationQueues().get(bone.getName());
+                if (boneAnimation == null) {
+                    resetTransitionSnapshot(transitionSnapshot, initialSnapshot, true, true, true);
                     continue;
                 }
-                //FA: Used to store the next bone snapshot but only the initialSnapshot(for rotations) + the anim values for this specific controller
-                //FA: These are then used during transition to have only
-                BoneSnapshot transitionSnapshot = pause.getTransitionSnapshot().get(bone.getName());
-                // Loop through every single bone and lerp each property
-                BoneAnimationQueue boneAnimation = controller.getBoneAnimationQueues().get(bone.getName());
 
-                AnimationPoint rXPoint = boneAnimation.rotationXQueue().poll();
-                AnimationPoint rYPoint = boneAnimation.rotationYQueue().poll();
-                AnimationPoint rZPoint = boneAnimation.rotationZQueue().poll();
+                AnimationPoint rotXPoint = boneAnimation.rotationXQueue().poll();
+                AnimationPoint rotYPoint = boneAnimation.rotationYQueue().poll();
+                AnimationPoint rotZPoint = boneAnimation.rotationZQueue().poll();
 
-                AnimationPoint pXPoint = boneAnimation.positionXQueue().poll();
-                AnimationPoint pYPoint = boneAnimation.positionYQueue().poll();
-                AnimationPoint pZPoint = boneAnimation.positionZQueue().poll();
+                AnimationPoint posXPoint = boneAnimation.positionXQueue().poll();
+                AnimationPoint posYPoint = boneAnimation.positionYQueue().poll();
+                AnimationPoint posZPoint = boneAnimation.positionZQueue().poll();
 
-                AnimationPoint sXPoint = boneAnimation.scaleXQueue().poll();
-                AnimationPoint sYPoint = boneAnimation.scaleYQueue().poll();
-                AnimationPoint sZPoint = boneAnimation.scaleZQueue().poll();
+                AnimationPoint scaleXPoint = boneAnimation.scaleXQueue().poll();
+                AnimationPoint scaleYPoint = boneAnimation.scaleYQueue().poll();
+                AnimationPoint scaleZPoint = boneAnimation.scaleZQueue().poll();
+                EasingType easingType = ((AnimationControllerAccessor<T>) controller).getOverrideEasingTypeFunction().apply(animatable);
+
+                boolean hasRot = rotXPoint != null && rotYPoint != null && rotZPoint != null;
+                boolean hasPos = posXPoint != null && posYPoint != null && posZPoint != null;
+                boolean hasScale = scaleXPoint != null && scaleYPoint != null && scaleZPoint != null;
+                //FA: This controller doesn't contribute to these parts of the bone. Reset so that a later transition doesn't start from an old value
+                resetTransitionSnapshot(transitionSnapshot, initialSnapshot, !hasRot, !hasPos, !hasScale);
 
                 // If there's any rotation points for this bone
-                if (rXPoint != null && rYPoint != null && rZPoint != null) {
+                if (hasRot) {
                     //FA: If this is the first rotation we add the initial snapshot (model values). Otherwise, we add the result of the previous animations/controllers
-                    float lerpRotX = lerpValues(rXPoint, controller.easingType, controller.customEasingMethod);
-                    float lerpRotY = lerpValues(rYPoint, controller.easingType, controller.customEasingMethod);
-                    float lerpRotZ = lerpValues(rZPoint, controller.easingType, controller.customEasingMethod);
-                    transitionSnapshot.rotationValueX = lerpRotX + initialSnapshot.rotationValueX;
-                    transitionSnapshot.rotationValueY = lerpRotY + initialSnapshot.rotationValueY;
-                    transitionSnapshot.rotationValueZ = lerpRotZ + initialSnapshot.rotationValueZ;
-                    bone.setRotationX(lerpRotX + (firstRot ? initialSnapshot.rotationValueX : bone.getRotationX()));
-                    bone.setRotationY(lerpRotY + (firstRot ? initialSnapshot.rotationValueY : bone.getRotationY()));
-                    bone.setRotationZ(lerpRotZ + (firstRot ? initialSnapshot.rotationValueZ : bone.getRotationZ()));
+                    float lerpRotX = lerpValues(rotXPoint, easingType);
+                    float lerpRotY = lerpValues(rotYPoint, easingType);
+                    float lerpRotZ = lerpValues(rotZPoint, easingType);
+                    if (transitionSnapshot != null) {
+                        transitionSnapshot.updateRotation(lerpRotX + initialSnapshot.getRotX(), lerpRotY + initialSnapshot.getRotY(), lerpRotZ + initialSnapshot.getRotZ());
+                    }
+                    bone.setRotX(lerpRotX + (firstRot ? initialSnapshot.getRotX() : bone.getRotX()));
+                    bone.setRotY(lerpRotY + (firstRot ? initialSnapshot.getRotY() : bone.getRotY()));
+                    bone.setRotZ(lerpRotZ + (firstRot ? initialSnapshot.getRotZ() : bone.getRotZ()));
                     firstRot = false;
-                } else {
-                    //FA: This controller doesnt contribute to this bone. Reset so that a later transition doesn't start from an old value
-                    transitionSnapshot.rotationValueX = initialSnapshot.rotationValueX;
-                    transitionSnapshot.rotationValueY = initialSnapshot.rotationValueY;
-                    transitionSnapshot.rotationValueZ = initialSnapshot.rotationValueZ;
                 }
 
                 // If there's any position points for this bone
-                if (pXPoint != null && pYPoint != null && pZPoint != null) {
-                    transitionSnapshot.positionOffsetX = lerpValues(pXPoint, controller.easingType, controller.customEasingMethod);
-                    transitionSnapshot.positionOffsetY = lerpValues(pYPoint, controller.easingType, controller.customEasingMethod);
-                    transitionSnapshot.positionOffsetZ = lerpValues(pZPoint, controller.easingType, controller.customEasingMethod);
-                    bone.setPositionX(transitionSnapshot.positionOffsetX + (firstPos ? 0 : bone.getPositionX()));
-                    bone.setPositionY(transitionSnapshot.positionOffsetY + (firstPos ? 0 : bone.getPositionY()));
-                    bone.setPositionZ(transitionSnapshot.positionOffsetZ + (firstPos ? 0 : bone.getPositionZ()));
+                if (hasPos) {
+                    float lerpPosX = lerpValues(posXPoint, easingType);
+                    float lerpPosY = lerpValues(posYPoint, easingType);
+                    float lerpPosZ = lerpValues(posZPoint, easingType);
+                    if (transitionSnapshot != null) {
+                        transitionSnapshot.updateOffset(lerpPosX, lerpPosY, lerpPosZ);
+                    }
+                    bone.setPosX(lerpPosX + (firstPos ? 0 : bone.getPosX()));
+                    bone.setPosY(lerpPosY + (firstPos ? 0 : bone.getPosY()));
+                    bone.setPosZ(lerpPosZ + (firstPos ? 0 : bone.getPosZ()));
                     firstPos = false;
-                } else {
-                    transitionSnapshot.positionOffsetX = 0;
-                    transitionSnapshot.positionOffsetY = 0;
-                    transitionSnapshot.positionOffsetZ = 0;
                 }
 
                 // If there's any scale points for this bone
-                if (sXPoint != null && sYPoint != null && sZPoint != null) {
-                    transitionSnapshot.scaleValueX = lerpValues(sXPoint, controller.easingType, controller.customEasingMethod);
-                    transitionSnapshot.scaleValueY = lerpValues(sYPoint, controller.easingType, controller.customEasingMethod);
-                    transitionSnapshot.scaleValueZ = lerpValues(sZPoint, controller.easingType, controller.customEasingMethod);
-                    bone.setScaleX(transitionSnapshot.scaleValueX * (firstScale ? 1 : bone.getScaleX()));
-                    bone.setScaleY(transitionSnapshot.scaleValueY * (firstScale ? 1 : bone.getScaleY()));
-                    bone.setScaleZ(transitionSnapshot.scaleValueZ * (firstScale ? 1 : bone.getScaleZ()));
+                if (hasScale) {
+                    float lerpScaleX = lerpValues(scaleXPoint, easingType);
+                    float lerpScaleY = lerpValues(scaleYPoint, easingType);
+                    float lerpScaleZ = lerpValues(scaleZPoint, easingType);
+                    if (transitionSnapshot != null) {
+                        transitionSnapshot.updateScale(lerpScaleX, lerpScaleY, lerpScaleZ);
+                    }
+                    bone.setScaleX(lerpScaleX * (firstScale ? 1 : bone.getScaleX()));
+                    bone.setScaleY(lerpScaleY * (firstScale ? 1 : bone.getScaleY()));
+                    bone.setScaleZ(lerpScaleZ * (firstScale ? 1 : bone.getScaleZ()));
                     firstScale = false;
-                } else {
-                    transitionSnapshot.scaleValueX = 1;
-                    transitionSnapshot.scaleValueY = 1;
-                    transitionSnapshot.scaleValueZ = 1;
                 }
             }
+            //FA: Only save the combined result of all controllers
             if (!firstRot) {
-                snapshot.rotationValueX = bone.getRotationX();
-                snapshot.rotationValueY = bone.getRotationY();
-                snapshot.rotationValueZ = bone.getRotationZ();
-                snapshot.isCurrentlyRunningRotationAnimation = true;
-                dirtyTracker.hasRotationChanged = true;
+                snapshot.updateRotation(bone.getRotX(), bone.getRotY(), bone.getRotZ());
+                snapshot.startRotAnim();
+                bone.markRotationAsChanged();
             }
             if (!firstPos) {
-                snapshot.positionOffsetX = bone.getPositionX();
-                snapshot.positionOffsetY = bone.getPositionY();
-                snapshot.positionOffsetZ = bone.getPositionZ();
-                snapshot.isCurrentlyRunningPositionAnimation = true;
-                dirtyTracker.hasPositionChanged = true;
+                snapshot.updateOffset(bone.getPosX(), bone.getPosY(), bone.getPosZ());
+                snapshot.startPosAnim();
+                bone.markPositionAsChanged();
             }
             if (!firstScale) {
-                snapshot.scaleValueX = bone.getScaleX();
-                snapshot.scaleValueY = bone.getScaleY();
-                snapshot.scaleValueZ = bone.getScaleZ();
-                snapshot.isCurrentlyRunningScaleAnimation = true;
-                dirtyTracker.hasScaleChanged = true;
+                snapshot.updateScale(bone.getScaleX(), bone.getScaleY(), bone.getScaleZ());
+                snapshot.startScaleAnim();
+                bone.markScaleAsChanged();
             }
         }
         //FA: Procedural head and tail rotations on top of the animations
-        if (event.getAnimatable() instanceof PrehistoricAnimatable<?> animatable) {
-            ProceduralBoneRotations.apply(animatable, event.getPartialTick(), modelRendererList, modelTracker, boneSnapshots);
+        if (animatable instanceof PrehistoricAnimatable<?> prehistoric) {
+            ProceduralBoneRotations.apply(prehistoric, state.getPartialTick(), bones, boneSnapshots);
+        }
+    }
+
+    private static void resetTransitionSnapshot(BoneSnapshot transitionSnapshot, BoneSnapshot initialSnapshot, boolean rot, boolean pos, boolean scale) {
+        if (transitionSnapshot == null) {
+            return;
+        }
+        if (rot) {
+            transitionSnapshot.updateRotation(initialSnapshot.getRotX(), initialSnapshot.getRotY(), initialSnapshot.getRotZ());
+        }
+        if (pos) {
+            transitionSnapshot.updateOffset(0, 0, 0);
+        }
+        if (scale) {
+            transitionSnapshot.updateScale(1, 1, 1);
         }
     }
 
     /**
-     * Replacement for {@link MathUtil#lerpValues(AnimationPoint, EasingType, Function)} where catmullrom keyframes are evaluated. All other keyframes are passed on
+     * Replacement for {@link EasingType#lerpWithOverride(AnimationPoint, EasingType)} where catmullrom keyframes are evaluated. All other keyframes are passed on
      *
      * @see JsonKeyFrameUtilsOverride
      */
-    private static float lerpValues(AnimationPoint animationPoint, EasingType easingType, Double2DoubleFunction customEasingMethod) {
-        if (animationPoint.currentTick >= animationPoint.animationEndTick) {
-            return (float) animationPoint.animationEndValue;
+    private static float lerpValues(AnimationPoint animationPoint, EasingType override) {
+        if (animationPoint.currentTick() >= animationPoint.transitionLength()) {
+            return (float) animationPoint.animationEndValue();
         }
 
-        if (animationPoint instanceof CatmullRomAnimationPoint spline) {
-            double lerpValue = animationPoint.currentTick / animationPoint.animationEndTick;
-            return (float) getPointOnSpline(lerpValue, spline.p0, animationPoint.animationStartValue, animationPoint.animationEndValue, spline.p3);
+        if (CatmullRomKeyFrame.isCatmullRom(animationPoint.keyFrame())) {
+            double lerpValue = animationPoint.currentTick() / animationPoint.transitionLength();
+            return (float) getPointOnSpline(lerpValue, CatmullRomAnimationPoint.p0(animationPoint), animationPoint.animationStartValue(), animationPoint.animationEndValue(), CatmullRomAnimationPoint.p3(animationPoint));
         }
-        KeyFrame<?> keyFrame = animationPoint.keyframe;
-        if (keyFrame != null && keyFrame.easingType == EasingType.CUSTOM) {
-            //Slightly different to how GeckoLib 4 does it to keep it simple
-            return MathUtil.lerpValues(animationPoint, EasingType.Linear, null);
-        }
-        return MathUtil.lerpValues(animationPoint, easingType, customEasingMethod);
+        return (float) EasingType.lerpWithOverride(animationPoint, override);
     }
 
     private static double getPointOnSpline(double delta, double p0, double p1, double p2, double p3) {

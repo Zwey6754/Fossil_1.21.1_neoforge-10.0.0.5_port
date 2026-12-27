@@ -1,20 +1,34 @@
 package com.github.teamfossilsarcheology.fossil.compat.geckolib;
 
-import software.bernie.geckolib3.core.easing.EasingType;
-import software.bernie.geckolib3.core.keyframe.KeyFrame;
-import software.bernie.shadowed.eliotlash.mclib.math.IValue;
+import software.bernie.geckolib.animation.EasingType;
+import software.bernie.geckolib.animation.keyframe.Keyframe;
+import software.bernie.geckolib.loading.math.MathValue;
 
-public class CatmullRomKeyFrame extends KeyFrame<IValue> {
-    public final IValue p0;
-    public final IValue p3;
+import java.util.List;
 
-    public CatmullRomKeyFrame(Double length, IValue startValue, IValue endValue, IValue p0, IValue p3) {
-        super(length, startValue, endValue, EasingType.CUSTOM);
-        this.p0 = p0;
-        this.p3 = p3;
+/**
+ * A {@link EasingType#CATMULLROM} {@link Keyframe} that stores the two neighboring values in its {@link Keyframe#easingArgs()}.
+ * GeckoLib 4 keyframes are records, so this can't be a subclass
+ */
+public class CatmullRomKeyFrame {
+
+    public static Keyframe<MathValue> create(double length, MathValue startValue, MathValue endValue, MathValue p0, MathValue p3) {
+        return new Keyframe<>(length, startValue, endValue, EasingType.CATMULLROM, List.of(p0, p3));
     }
 
-    public CatmullRomKeyFrame reversed() {
-        return new CatmullRomKeyFrame(getLength(), getEndValue(), getStartValue(), p3, p0);
+    public static boolean isCatmullRom(Keyframe<?> keyFrame) {
+        return keyFrame != null && keyFrame.easingType() == EasingType.CATMULLROM && keyFrame.easingArgs().size() == 2;
+    }
+
+    public static MathValue p0(Keyframe<?> keyFrame) {
+        return (MathValue) keyFrame.easingArgs().get(0);
+    }
+
+    public static MathValue p3(Keyframe<?> keyFrame) {
+        return (MathValue) keyFrame.easingArgs().get(1);
+    }
+
+    public static Keyframe<MathValue> reversed(Keyframe<MathValue> keyFrame) {
+        return create(keyFrame.length(), keyFrame.endValue(), keyFrame.startValue(), p3(keyFrame), p0(keyFrame));
     }
 }

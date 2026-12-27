@@ -44,11 +44,6 @@ public class Liopleurodon extends PrehistoricSwimming {
         return random.nextFloat() > 0.1 ? getAllAnimations().get(IDLE1) : getAllAnimations().get(IDLE2);
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.75f;
-    }
-
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

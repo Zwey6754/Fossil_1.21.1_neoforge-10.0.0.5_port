@@ -71,11 +71,11 @@ public class EatItemEntityGoal extends MoveToFoodGoal {
                 targetItem.setItem(stack);
             }
             recentlyAte = true;
-            if (entity.level.getGameTime() > animEndTick) {
+            if (entity.level().getGameTime() > animEndTick) {
                 AnimationInfo animationInfo = entity.nextEatingAnimation();
                 entity.getAnimationLogic().triggerAnimation(AnimationLogic.EAT_CTRL, animationInfo, AnimationCategory.EAT);
-                animEndTick = (long) (entity.level.getGameTime() + animationInfo.animation.animationLength);
-                entity.gameEvent(GameEvent.EAT, entity.eyeBlockPosition());
+                animEndTick = (long) (entity.level().getGameTime() + animationInfo.animation.length());
+                entity.gameEvent(GameEvent.EAT);
             }
         }
     }
@@ -94,7 +94,7 @@ public class EatItemEntityGoal extends MoveToFoodGoal {
      */
     @Override
     protected boolean findNearestBlock() {
-        List<ItemEntity> nearbyItems = entity.level.getEntities(EntityTypeTest.forClass(ItemEntity.class),
+        List<ItemEntity> nearbyItems = entity.level().getEntities(EntityTypeTest.forClass(ItemEntity.class),
                 entity.getBoundingBox().inflate(searchRange),
                 itemEntity -> FoodMappings.getFoodAmount(itemEntity.getItem().getItem(), entity.data().diet()) > 0
                         && !avoidCache.contains(itemEntity.blockPosition().asLong()));

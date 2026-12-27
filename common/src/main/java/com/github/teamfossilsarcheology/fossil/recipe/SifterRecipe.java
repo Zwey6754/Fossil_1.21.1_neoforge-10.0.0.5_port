@@ -15,8 +15,8 @@ import java.util.TreeMap;
 
 public class SifterRecipe extends MultiOutputAndSlotsRecipe {
 
-    public SifterRecipe(ResourceLocation resourceLocation, Ingredient input, NavigableMap<Double, ItemStack> weightedOutputs, int duration) {
-        super(resourceLocation, input, weightedOutputs, duration);
+    public SifterRecipe(Ingredient input, NavigableMap<Double, ItemStack> weightedOutputs, int duration) {
+        super(input, weightedOutputs, duration);
     }
 
     @Override
@@ -67,7 +67,7 @@ public class SifterRecipe extends MultiOutputAndSlotsRecipe {
         }
 
         public SifterRecipe build() {
-            return new SifterRecipe(FossilMod.location(item.toString()), Ingredient.of(item), map, duration);
+            return new SifterRecipe(Ingredient.of(item), map, duration);
         }
     }
 }

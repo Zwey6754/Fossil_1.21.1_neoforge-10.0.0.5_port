@@ -12,7 +12,6 @@ import com.github.teamfossilsarcheology.fossil.util.Version;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -87,18 +86,18 @@ public class CultureVatBlockEntity extends EnergyContainerBlockEntity {
         if (recipe == null) {
             return false;
         }
-        return canOutputAccept(items.get(CultureVatMenu.OUTPUT_SLOT_ID), recipe.getResultItem());
+        return canOutputAccept(items.get(CultureVatMenu.OUTPUT_SLOT_ID), recipe.getResultItem(level.registryAccess()));
     }
 
     @Override
     protected void createItem() {
         if (canProcess(fuel)) {
             ItemStack inputStack = items.get(CultureVatMenu.INPUT_SLOT_ID);
-            ItemStack result = getRecipe(inputStack, fuel).getResultItem();
+            ItemStack result = getRecipe(inputStack, fuel).getResultItem(level.registryAccess());
             ItemStack output = items.get(CultureVatMenu.OUTPUT_SLOT_ID);
             if (output.isEmpty()) {
                 items.set(CultureVatMenu.OUTPUT_SLOT_ID, result.copy());
-            } else if (output.sameItem(result)) {
+            } else if (ItemStack.isSameItem(output, result)) {
                 output.grow(result.getCount());
             }
             inputStack.shrink(1);
@@ -127,7 +126,7 @@ public class CultureVatBlockEntity extends EnergyContainerBlockEntity {
 
     @Override
     protected @NotNull Component getDefaultName() {
-        return new TranslatableComponent("container.fossil.culture_vat");
+        return Component.translatable("container.fossil.culture_vat");
     }
 
     @Override

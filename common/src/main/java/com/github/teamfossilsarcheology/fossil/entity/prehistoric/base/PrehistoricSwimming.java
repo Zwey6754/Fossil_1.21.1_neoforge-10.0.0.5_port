@@ -10,7 +10,7 @@ import com.github.teamfossilsarcheology.fossil.entity.ai.navigation.AmphibiousPa
 import com.github.teamfossilsarcheology.fossil.entity.animation.AnimationInfo;
 import com.github.teamfossilsarcheology.fossil.entity.animation.AnimationLogic;
 import com.github.teamfossilsarcheology.fossil.entity.animation.PausableAnimationController;
-import com.github.teamfossilsarcheology.fossil.entity.damagesource.ModDamageSources;
+import com.github.teamfossilsarcheology.fossil.entity.damagesource.ModDamageTypes;
 import com.github.teamfossilsarcheology.fossil.entity.util.Util;
 import com.github.teamfossilsarcheology.fossil.food.Diet;
 import net.minecraft.nbt.CompoundTag;
@@ -36,10 +36,10 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib.animation.AnimatableManager;
 
 public abstract class PrehistoricSwimming extends Prehistoric implements SwimmingAnimal {
     public static final int MAX_TIME_IN_WATER = 1000;
@@ -55,13 +55,13 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
 
     protected PrehistoricSwimming(EntityType<? extends Prehistoric> entityType, Level level, ResourceLocation animationLocation) {
         super(entityType, level, animationLocation);
-        setPathfindingMalus(BlockPathTypes.WATER, 0);
+        setPathfindingMalus(PathType.WATER, 0);
         switchNavigator(false);
     }
 
     protected PrehistoricSwimming(EntityType<? extends Prehistoric> entityType, Level level) {
         super(entityType, level);
-        setPathfindingMalus(BlockPathTypes.WATER, 0);
+        setPathfindingMalus(PathType.WATER, 0);
         switchNavigator(false);
     }
 
@@ -95,13 +95,13 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
     }
 
     public static boolean isOverWater(LivingEntity entity) {
-        if (entity.level.getFluidState(entity.blockPosition().below()).is(FluidTags.WATER)) {
+        if (entity.level().getFluidState(entity.blockPosition().below()).is(FluidTags.WATER)) {
             return true;
         }
-        if (entity.level.getFluidState(entity.blockPosition().below(2)).is(FluidTags.WATER)) {
+        if (entity.level().getFluidState(entity.blockPosition().below(2)).is(FluidTags.WATER)) {
             return true;
         }
-        return entity.level.getFluidState(entity.blockPosition().below(3)).is(FluidTags.WATER);
+        return entity.level().getFluidState(entity.blockPosition().below(3)).is(FluidTags.WATER);
     }
 
     @Override
@@ -113,9 +113,9 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(GRABBING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(GRABBING, false);
     }
 
     @Override
@@ -149,10 +149,9 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
         }
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.WATER;
-    }
+    // PORT (1.21.1): vanilla MobType removed. Former MobType.WATER role is covered by the
+    // `instanceof PrehistoricSwimming` checks in Prehistoric; add to an aquatic entity_type tag
+    // in Phase 4 if any tag-driven behavior needs it.
 
     @Override
     public boolean checkSpawnObstruction(LevelReader level) {
@@ -179,22 +178,20 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
         return swimSpeed;
     }
 
-    @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
+    //1.21.1: LivingEntity#canBreatheUnderwater() is now final and reads the entity_type tag
+    //minecraft:can_breathe_under_water. TODO(Phase 4): add swimming prehistorics to that tag in datagen.
 
     @Override
     public void aiStep() {
         super.aiStep();
         boolean wasBeached = beached;
         boolean inWater = isInWater();
-        beached = !isAmphibious() && !inWater && isOnGround();
-        if (!level.isClientSide) {
+        beached = !isAmphibious() && !inWater && onGround();
+        if (!level().isClientSide) {
             if (isAmphibious()) {
                 if (isLandNavigator && inWater) {
                     switchNavigator(false);
-                } else if (!isLandNavigator && !inWater && isOnGround()) {
+                } else if (!isLandNavigator && !inWater && onGround()) {
                     switchNavigator(true);
                     //Reset the swimming pitch, otherwise the mob is still pitched up when it enters the water again
                     setXRot(0);
@@ -206,10 +203,10 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
                 timeInWater++;
                 timeOnLand = 0;
                 setNoGravity(true);
-                if (isSleeping() && level.getFluidState(blockPosition().offset(0, getBbHeight() + 1, 0)).isEmpty()) {
+                if (isSleeping() && level().getFluidState(blockPosition().offset(0, (int) (getBbHeight() + 1), 0)).isEmpty()) {
                     setNoGravity(false);
                 }
-            } else if (onGround) {
+            } else if (onGround()) {
                 timeInWater = 0;
                 timeOnLand++;
             } else {
@@ -238,8 +235,8 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
     }
 
     @Override
-    public void calculateEntityAnimation(LivingEntity livingEntity, boolean isFlying) {
-        super.calculateEntityAnimation(livingEntity, isInWater());
+    public void calculateEntityAnimation(boolean isFlying) {
+        super.calculateEntityAnimation(isInWater());
     }
 
     @Override
@@ -255,7 +252,7 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
             setAirSupply(airSupply - 1);
             if (getAirSupply() == -40) {
                 setAirSupply(0);
-                hurt(ModDamageSources.SUFFOCATE, 2);
+                hurt(damageSources().source(ModDamageTypes.SUFFOCATE_KEY), 2);
             }
         } else {
             setAirSupply(500);
@@ -263,11 +260,12 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
     }
 
     @Override
-    public void positionRider(Entity passenger) {
-        super.positionRider(passenger);
+    public void positionRider(Entity passenger, MoveFunction callback) {
+        super.positionRider(passenger, callback);
         if (passenger != getRidingPlayer() && isDoingGrabAttack()) {
             getEntityHitboxData().getAnchorData().getAnchorPos("grab_pos").ifPresentOrElse(pos -> {
-                passenger.setPos(pos.x, pos.y + passenger.getMyRidingOffset(), pos.z);
+                //1.21.1: getMyRidingOffset() removed; passenger vertical offset is handled via attachment points now.
+                callback.accept(passenger, pos.x, pos.y, pos.z);
             }, () -> {
                 // holy magic numbers. what is going on here?
                 // I'm guessing the numbers were tweaked until it looked good?
@@ -280,7 +278,7 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
                 double extraX = radius * Mth.sin(Mth.PI + angle);
                 double extraY = 0.065 * getScale();
                 double extraZ = radius * Mth.cos(angle);
-                passenger.setPos(getX() + extraX, getY() + extraY, getZ() + extraZ);
+                callback.accept(passenger, getX() + extraX, getY() + extraY, getZ() + extraZ);
             });
         }
     }
@@ -335,7 +333,7 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
             super.travel(travelVector);
             return;
         }
-        LivingEntity rider = (LivingEntity) getControllingPassenger();
+        LivingEntity rider = getControllingPassenger();
         if (rider == null || !canBeControlledByRider()) {
             if (isEffectiveAi() && isInWater()) {
                 double oldY = getY();
@@ -347,16 +345,16 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
                     setDeltaMovement(movement.x, 0.3, movement.z);
                 }
                 setDeltaMovement(getDeltaMovement().scale(0.9));
-                if (!isNoGravity() && level.getFluidState(blockPosition().below()).is(FluidTags.WATER)) {
+                if (!isNoGravity() && level().getFluidState(blockPosition().below()).is(FluidTags.WATER)) {
                     setDeltaMovement(getDeltaMovement().add(0.0, -0.005, 0.0));
                 }
-                calculateEntityAnimation(this, this instanceof FlyingAnimal);
+                calculateEntityAnimation(this instanceof FlyingAnimal);
             } else {
                 super.travel(travelVector);
             }
             return;
         }
-        if (level.isClientSide) {
+        if (level().isClientSide) {
             ridingSystem.tick(rider);
         }
     }
@@ -373,7 +371,7 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
             return super.getMaxTurnDistancePerTick();
         }
         if (getEntityHitboxData().hasCustomParts()) {
-            return Util.turnSpeedForSize(getEntityHitboxData().getLength() * getScale(), 2.5f);
+            return Util.turnSpeedForSize(getBbWidth() * getScale(), 2.5f);
         }
         return Math.min(20, Util.turnSpeedForSize(Math.max(getBbWidth(), getBbHeight()), 1.2f));
     }
@@ -384,12 +382,12 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
     }
 
     public void destroyBoat(Entity targetSailor) {
-        if (targetSailor.getVehicle() instanceof Boat boat && !level.isClientSide) {
+        if (targetSailor.getVehicle() instanceof Boat boat && !level().isClientSide) {
             boat.kill();
-            if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+            if (level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                 int i;
                 for (i = 0; i < 3; i++) {
-                    spawnAtLocation(boat.getBoatType().getPlanks());
+                    spawnAtLocation(boat.getVariant().getPlanks());
                 }
                 for (i = 0; i < 2; i++) {
                     spawnAtLocation(Items.STICK);
@@ -427,20 +425,20 @@ public abstract class PrehistoricSwimming extends Prehistoric implements Swimmin
     }
 
     @Override
-    public void registerControllers(AnimationData data) {
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
         var controller = new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 5, getAnimationLogic()::waterPredicate);
         registerGenericListeners(controller, effect -> {}, sound -> {
             if ("flop".equals(sound)) {
-                level.playLocalSound(getX(), getY(), getZ(), SoundEvents.COD_FLOP, getSoundSource(), getSoundVolume() * 2, getVoicePitch(), false);
+                level().playLocalSound(getX(), getY(), getZ(), SoundEvents.COD_FLOP, getSoundSource(), getSoundVolume() * 2, getVoicePitch(), false);
             }
         });
-        data.addAnimationController(controller);
-        data.addAnimationController(new PausableAnimationController<>(
-                this, AnimationLogic.ATTACK_CTRL, 0, getAnimationLogic()::grabAttackPredicate));
+        registerControllerWithTriggers(controllerRegistrar, controller);
+        registerControllerWithTriggers(controllerRegistrar, new PausableAnimationController<>(
+                this, AnimationLogic.ATTACK_CTRL, 5, getAnimationLogic()::grabAttackPredicate));
         if (hasRotationAnimation()) {
-            data.addAnimationController(new PausableAnimationController<>(this, AnimationLogic.ROTATION_CTRL, 5, getAnimationLogic()::rotationPredicate));
+            registerControllerWithTriggers(controllerRegistrar, new PausableAnimationController<>(this, AnimationLogic.ROTATION_CTRL, 5, getAnimationLogic()::rotationPredicate));
         }
-        registerEatController(data);
+        registerEatController(controllerRegistrar);
     }
 
     @Override

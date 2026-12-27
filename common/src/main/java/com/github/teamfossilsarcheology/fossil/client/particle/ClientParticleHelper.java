@@ -49,7 +49,7 @@ public final class ClientParticleHelper {
         if (minecraft.level == null) {
             return false;
         }
-        ParticleStatus status = minecraft.options.particles;
+        ParticleStatus status = minecraft.options.particles().get();
         if (status == ParticleStatus.DECREASED && minecraft.level.random.nextInt(3) == 0) {
             status = ParticleStatus.MINIMAL;
         }

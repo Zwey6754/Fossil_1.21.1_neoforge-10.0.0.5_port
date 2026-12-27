@@ -10,8 +10,8 @@ import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.NotNull;
 
 public class WorktableRecipe extends WithFuelRecipe {
-    protected WorktableRecipe(ResourceLocation location, Ingredient input, Ingredient fuel, ItemStack output, int duration) {
-        super(location, input, fuel, output, duration);
+    protected WorktableRecipe(Ingredient input, Ingredient fuel, ItemStack output, int duration) {
+        super(input, fuel, output, duration);
     }
 
     @Override

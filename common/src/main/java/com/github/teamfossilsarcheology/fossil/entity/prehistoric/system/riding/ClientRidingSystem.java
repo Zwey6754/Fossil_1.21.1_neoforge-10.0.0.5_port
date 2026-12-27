@@ -112,7 +112,7 @@ public class ClientRidingSystem {
         return true;
     }
 
-    public void positionRider(Entity passenger) {
+    public void positionRider(Entity passenger, Entity.MoveFunction callback) {
         dino.getEntityHitboxData().getAnchorData().getAnchorPos("rider_pos").ifPresent(pos -> {
             if (passenger instanceof Player player) {
                 if (player.isLocalPlayer()) {
@@ -120,17 +120,17 @@ public class ClientRidingSystem {
                     //we try to ignore the movement from for example idle animations
                     if (dino.getY() - dino.yo >= 0.5) {
                         // Teleports like upStep (rider_pos is currently outdated by 1 tick so this can mask large jumps)
-                        passenger.setPos(dino.getX(), dino.getY() + dino.getPassengersRidingOffset() + passenger.getMyRidingOffset(), dino.getZ());
+                        callback.accept(passenger, dino.getX(), dino.getY() + dino.getPassengersRidingOffset(), dino.getZ());
                     } else {
-                        double targetY = pos.y + passenger.getMyRidingOffset() - 0.2;
-                        Vec3 newOffset = deadzone.apply(dino, new Vec3(pos.x, targetY, pos.z).subtract(dino.position()));
-                        passenger.setPos(newOffset.add(dino.position()));
+                        double targetY = pos.y - 0.2;
+                        Vec3 newOffset = deadzone.apply(dino, new Vec3(pos.x, targetY, pos.z).subtract(dino.position())).add(dino.position());
+                        callback.accept(passenger, newOffset.x, newOffset.y, newOffset.z);
                     }
                 } else {
-                    passenger.setPos(pos.x, pos.y + passenger.getMyRidingOffset() - 0.2, pos.z);
+                    callback.accept(passenger, pos.x, pos.y - 0.2, pos.z);
                 }
             } else {
-                passenger.setPos(pos.x, pos.y + passenger.getMyRidingOffset(), pos.z);
+                callback.accept(passenger, pos.x, pos.y, pos.z);
             }
         });
     }
@@ -139,7 +139,7 @@ public class ClientRidingSystem {
         if (playerJumpPendingScale > 0) {
             //TODO: Rework. Maybe increase with running speed
             double newYMovement = playerJumpPendingScale * dino.getFullJumpStrength() + dino.getJumpBoostPower();
-            if (dino.isOnGround()) {
+            if (dino.onGround()) {
                 vec3 = new Vec3(vec3.x, newYMovement, vec3.z);
             }
             playerJumpPendingScale = 0;

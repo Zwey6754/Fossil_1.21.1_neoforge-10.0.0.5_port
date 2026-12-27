@@ -1,0 +1,10 @@
+{
+  "type": "fossil:culture_vat",
+  "input": {
+    "item": "fossil:fossil_seed_florissantia"
+  },
+  "result": {
+    "count": 1,
+    "id": "fossil:seed_florissantia"
+  }
+}

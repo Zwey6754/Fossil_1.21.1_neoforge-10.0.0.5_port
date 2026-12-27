@@ -29,9 +29,9 @@ public class Megalania extends Prehistoric {
         if (super.doHurtTarget(target)) {
             if (target instanceof LivingEntity living) {
                 int i = 3;
-                if (level.getDifficulty() == Difficulty.NORMAL) {
+                if (level().getDifficulty() == Difficulty.NORMAL) {
                     i = 10;
-                } else if (level.getDifficulty() == Difficulty.HARD) {
+                } else if (level().getDifficulty() == Difficulty.HARD) {
                     i = 15;
                 }
                 living.addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
@@ -51,11 +51,6 @@ public class Megalania extends Prehistoric {
     @Override
     public float getSleepEyeHeightFactor() {
         return 0.4f;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return (wasTouchingWater ? getBbHeight() * 0.7f : super.getStandingEyeHeight(pose, dimensions));
     }
 
     @Nullable

@@ -17,7 +17,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib.animation.AnimatableManager;
 
 public class Platybelodon extends Prehistoric {
 
@@ -32,11 +32,11 @@ public class Platybelodon extends Prehistoric {
     }
 
     @Override
-    public @NotNull EntityDimensions getDimensions(Pose poseIn) {
+    protected @NotNull EntityDimensions getDefaultDimensions(Pose poseIn) {
         if (poseIn == Pose.SLEEPING) {
-            return super.getDimensions(poseIn).scale(1, 0.6f);
+            return super.getDefaultDimensions(poseIn).scale(1, 0.6f);
         }
-        return super.getDimensions(poseIn);
+        return super.getDefaultDimensions(poseIn);
     }
 
     @Override
@@ -50,30 +50,24 @@ public class Platybelodon extends Prehistoric {
     }
 
     @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return getBbHeight() * 0.75f;
-    }
-
-    @Override
     public float getGenderedScale() {
         return getGender() == Gender.MALE ? 1.1f : super.getGenderedScale();
     }
 
-    @Override
-    public void registerControllers(AnimationData data) {
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
         var controller = new PausableAnimationController<>(this, AnimationLogic.IDLE_CTRL, 5, getAnimationLogic()::landPredicate);
         registerGenericListeners(controller, effect -> {}, sound -> {
-            if ("roar".equals(sound)) {
-                level.playLocalSound(getX(), getY(), getZ(), ModSounds.PLATYBELODON_ROAR.get(), getSoundSource(), getSoundVolume(), getVoicePitch(), false);
+            if ("flop".equals(sound)) {
+                level().playLocalSound(getX(), getY(), getZ(), SoundEvents.COD_FLOP, getSoundSource(), getSoundVolume() * 2, getVoicePitch(), false);
             }
         });
-        data.addAnimationController(controller);
-        data.addAnimationController(new PausableAnimationController<>(
+        registerControllerWithTriggers(controllerRegistrar, controller);
+        registerControllerWithTriggers(controllerRegistrar, new PausableAnimationController<>(
                 this, AnimationLogic.ATTACK_CTRL, 0, getAnimationLogic()::attackPredicate));
         if (hasRotationAnimation()) {
-            data.addAnimationController(new PausableAnimationController<>(this, AnimationLogic.ROTATION_CTRL, 5, getAnimationLogic()::rotationPredicate));
+            registerControllerWithTriggers(controllerRegistrar, new PausableAnimationController<>(this, AnimationLogic.ROTATION_CTRL, 5, getAnimationLogic()::rotationPredicate));
         }
-        registerEatController(data);
+        registerEatController(controllerRegistrar);
     }
 
     @Nullable

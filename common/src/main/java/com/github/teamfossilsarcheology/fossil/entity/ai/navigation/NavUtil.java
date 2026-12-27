@@ -6,7 +6,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.*;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.NodeEvaluator;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -67,10 +71,10 @@ public class NavUtil {
             centerZ = mob.getZ() > centerZ ? pos.getZ() + 1 : pos.getZ();
         }
         double halfWidth = mob.getBbWidth() / 2.0;
-        double floor = WalkNodeEvaluator.getFloorLevel(mob.level, pos);
-        double minY = floor + Math.min(mob.maxUpStep, mob.getBbHeight() * 0.5);
+        double floor = WalkNodeEvaluator.getFloorLevel(mob.level(), pos);
+        double minY = floor + Math.min(mob.maxUpStep(), mob.getBbHeight() * 0.5);
         AABB aabb = new AABB(centerX - halfWidth, minY, centerZ - halfWidth, centerX + halfWidth, floor + mob.getBbHeight(), centerZ + halfWidth);
-        return mob.level.noCollision(mob, aabb);
+        return mob.level().noCollision(mob, aabb);
     }
 
     // Based off of https://github.com/andyhall/voxel-aabb-sweep/blob/d3ef85b19c10e4c9d2395c186f9661b052c50dc7/index.js
@@ -141,8 +145,8 @@ public class NavUtil {
             //This should help when the column is partially outside the water
             boolean anyWater = false;
             for (int y = minY; y != maxY; y += stepY) {
-                BlockState block = mob.level.getBlockState(pos.set(x, y, z));
-                if (block.isPathfindable(mob.level, pos, type)) {
+                BlockState block = mob.level().getBlockState(pos.set(x, y, z));
+                if (block.isPathfindable(type)) {
                     anyWater = true;
                     break;
                 }
@@ -151,36 +155,36 @@ public class NavUtil {
                 return true;
             }
             for (int y = minY; y != maxY; y += stepY) {
-                BlockState block = mob.level.getBlockState(pos.set(x, y, z));
-                if (!block.isPathfindable(mob.level, pos, PathComputationType.WATER) && !block.isPathfindable(mob.level, pos, PathComputationType.LAND)) {
+                BlockState block = mob.level().getBlockState(pos.set(x, y, z));
+                if (!block.isPathfindable(PathComputationType.WATER) && !block.isPathfindable(PathComputationType.LAND)) {
                     return true;
                 }
             }
         } else {
             for (int y = minY; y != maxY; y += stepY) {
-                BlockState block = mob.level.getBlockState(pos.set(x, y, z));
-                if (!block.isPathfindable(mob.level, pos, type)) {
+                BlockState block = mob.level().getBlockState(pos.set(x, y, z));
+                if (!block.isPathfindable(type)) {
                     return true;
                 }
             }
         }
 
-        BlockPathTypes in = nodeEvaluator.getBlockPathType(mob.level, x, minY, z);
+        PathType in = nodeEvaluator.getPathType(mob, new BlockPos(x, minY, z));
         float malus = mob.getPathfindingMalus(in);
         if (malus < 0.0F || malus >= 8.0F) {
             return true;
         }
         if (type == PathComputationType.LAND) {
-            BlockPathTypes below = nodeEvaluator.getBlockPathType(mob.level, x, minY - 1, z);
-            if (below == BlockPathTypes.WATER || below == BlockPathTypes.LAVA || below == BlockPathTypes.OPEN) {
+            PathType below = nodeEvaluator.getPathType(mob, new BlockPos(x, minY - 1, z));
+            if (below == PathType.WATER || below == PathType.LAVA || below == PathType.OPEN) {
                 return true;
             }
             //don't shortcut over one deep holes, the mob could drop into it and land on whatever is at the bottom
             pos.set(x, minY - 1, z);
-            if (mob.level.getBlockState(pos).getCollisionShape(mob.level, pos).isEmpty()) {
+            if (mob.level().getBlockState(pos).getCollisionShape(mob.level(), pos).isEmpty()) {
                 return true;
             }
-            return in == BlockPathTypes.DAMAGE_FIRE || in == BlockPathTypes.DANGER_FIRE || in == BlockPathTypes.DAMAGE_OTHER;
+            return in == PathType.DAMAGE_FIRE || in == PathType.DANGER_FIRE || in == PathType.DAMAGE_OTHER;
         }
         return false;
     }

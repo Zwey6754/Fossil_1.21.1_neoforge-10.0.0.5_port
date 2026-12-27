@@ -5,6 +5,7 @@ import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.Prehistor
 import com.github.teamfossilsarcheology.fossil.entity.prehistoric.base.PrehistoricEntityInfo;
 import com.github.teamfossilsarcheology.fossil.entity.util.Util;
 import com.github.teamfossilsarcheology.fossil.sounds.ModSounds;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,7 +18,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -35,6 +35,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
+import java.util.Objects;
 
 public class Arthropleura extends Prehistoric {
     public static final EntityDataAccessor<Boolean> IS_BEE = SynchedEntityData.defineId(Arthropleura.class, EntityDataSerializers.BOOLEAN);
@@ -54,9 +55,9 @@ public class Arthropleura extends Prehistoric {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(IS_BEE, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(IS_BEE, false);
     }
 
     @Override
@@ -73,7 +74,7 @@ public class Arthropleura extends Prehistoric {
 
     @Override
     public void setCustomName(@Nullable Component name) {
-        boolean bee = name != null && name.getContents().equals("Bee");
+        boolean bee = name != null && Objects.equals(ChatFormatting.stripFormatting(name.getString()), "Bee");
         if (bee && oldMoveControl == null) {
             entityData.set(IS_BEE, true);
             navigation.stop();
@@ -82,7 +83,7 @@ public class Arthropleura extends Prehistoric {
             oldLookControl = lookControl;
             moveControl = new FlyingMoveControl(this, 20, true);
             lookControl = new LookControl(this);
-            FlyingPathNavigation flyingPathNavigation = new FlyingPathNavigation(this, level) {
+            FlyingPathNavigation flyingPathNavigation = new FlyingPathNavigation(this, level()) {
 
                 @Override
                 public boolean isStableDestination(BlockPos pos) {
@@ -104,7 +105,7 @@ public class Arthropleura extends Prehistoric {
             oldMoveControl = null;
             oldLookControl = null;
             setNoGravity(false);
-            navigation = createNavigation(level);
+            navigation = createNavigation(level());
             goalSelector.removeGoal(temptGoal);
             goalSelector.removeGoal(wanderGoal);
         }
@@ -134,10 +135,8 @@ public class Arthropleura extends Prehistoric {
         return PrehistoricEntityInfo.ARTHROPLEURA;
     }
 
-    @Override
-    public @NotNull MobType getMobType() {
-        return MobType.ARTHROPOD;
-    }
+    // PORT TODO (Phase 4): vanilla MobType removed in 1.21.1. Restore behavior by adding this
+    // entity to the minecraft:arthropod entity_type tag via datapack.
 
     @Override
     public boolean causeFallDamage(float distance, float damageMultiplier, DamageSource source) {
@@ -198,7 +197,7 @@ public class Arthropleura extends Prehistoric {
         public void start() {
             Vec3 vec3 = findPos();
             if (vec3 != null) {
-                Arthropleura.this.navigation.moveTo(Arthropleura.this.navigation.createPath(new BlockPos(vec3), 1), 1.0);
+                Arthropleura.this.navigation.moveTo(Arthropleura.this.navigation.createPath(BlockPos.containing(vec3), 1), 1.0);
             }
         }
 

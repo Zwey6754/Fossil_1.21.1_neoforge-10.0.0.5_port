@@ -8,9 +8,10 @@ import com.github.teamfossilsarcheology.fossil.item.ModTabs;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.client.ClientGuiEvent;
 import dev.architectury.event.events.client.ClientPlayerEvent;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 
@@ -20,8 +21,8 @@ import static com.github.teamfossilsarcheology.fossil.client.gui.filters.FilterT
 import static com.github.teamfossilsarcheology.fossil.tags.ModItemTags.*;
 
 public class CreativeTabFilters {
-    private static final Map<Integer, FilterTab> tabs = new Int2ObjectOpenHashMap<>();
-    private static int activeTab = -1;
+    private static final Map<CreativeModeTab, FilterTab> tabs = new Object2ObjectOpenHashMap<>();
+    private static CreativeModeTab activeTab;
 
     public static void register() {
         NonNullList<Filter> entityItems = NonNullList.create();
@@ -43,15 +44,15 @@ public class CreativeTabFilters {
         blocks.add(new Filter(FILTER_BUILDING_BLOCKS, new ItemStack(ModBlocks.ANCIENT_STONE_BRICKS.get())));
         blocks.add(new Filter(FILTER_PARK, new ItemStack(ModItems.TOY_BALLS.get(DyeColor.RED).get())));
 
-        ClientGuiEvent.RENDER_CONTAINER_BACKGROUND.register((screen, matrices, mouseX, mouseY, delta) -> {
-            if (screen instanceof CreativeModeInventoryScreen creativeScreen && tabs.containsKey(creativeScreen.getSelectedTab())) {
-                tabs.get(creativeScreen.getSelectedTab()).renderButtons(matrices, mouseX, mouseY, delta);
+        ClientGuiEvent.RENDER_CONTAINER_BACKGROUND.register((screen, guiGraphics, mouseX, mouseY, delta) -> {
+            if (screen instanceof CreativeModeInventoryScreen && tabs.containsKey(CreativeModeInventoryScreen.selectedTab)) {
+                tabs.get(CreativeModeInventoryScreen.selectedTab).renderButtons(guiGraphics, mouseX, mouseY, delta);
             }
         });
         ClientGuiEvent.RENDER_PRE.register((screen, matrices, mouseX, mouseY, delta) -> {
             if (screen instanceof CreativeModeInventoryScreen creativeScreen) {
-                int oldTab = activeTab;
-                activeTab = creativeScreen.getSelectedTab();
+                CreativeModeTab oldTab = activeTab;
+                activeTab = CreativeModeInventoryScreen.selectedTab;
                 boolean switchedTab = activeTab != oldTab;
                 if (switchedTab) {
                     if (tabs.containsKey(oldTab)) {
@@ -70,14 +71,14 @@ public class CreativeTabFilters {
         });
         ClientGuiEvent.INIT_POST.register((screen, access) -> {
             if (screen instanceof CreativeModeInventoryScreen creativeScreen) {
-                tabs.put(ModTabs.FA_MOB_ITEM_TAB.getId(), FilterTab.build(creativeScreen, entityItems, access));
-                tabs.put(ModTabs.FA_BLOCK_TAB.getId(), FilterTab.build(creativeScreen, blocks, access));
-                activeTab = -1;
+                tabs.put(ModTabs.FA_MOB_ITEM_TAB.get(), FilterTab.build(creativeScreen, entityItems, access));
+                tabs.put(ModTabs.FA_BLOCK_TAB.get(), FilterTab.build(creativeScreen, blocks, access));
+                activeTab = null;
             }
         });
         ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> {
             tabs.clear();
-            activeTab = -1;
+            activeTab = null;
         });
     }
 }

@@ -1,36 +1,32 @@
 package com.github.teamfossilsarcheology.fossil.recipe;
 
-import com.github.teamfossilsarcheology.fossil.FossilMod;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import dev.architectury.core.AbstractRecipeSerializer;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.Container;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 
-public abstract class MultiOutputAndSlotsRecipe implements Recipe<Container> {
-    private final ResourceLocation id;
+public abstract class MultiOutputAndSlotsRecipe implements Recipe<RecipeInput> {
     protected final Ingredient input;
     private final NavigableMap<Double, ItemStack> weightedOutputs;
     private final int duration;
 
-    protected MultiOutputAndSlotsRecipe(ResourceLocation resourceLocation, Ingredient input, NavigableMap<Double, ItemStack> weightedOutputs, int duration) {
-        this.id = resourceLocation;
+    protected MultiOutputAndSlotsRecipe(Ingredient input, NavigableMap<Double, ItemStack> weightedOutputs, int duration) {
         this.input = input;
         this.weightedOutputs = weightedOutputs;
         this.duration = duration;
@@ -56,26 +52,26 @@ public abstract class MultiOutputAndSlotsRecipe implements Recipe<Container> {
     }
 
     @Override
-    public boolean matches(Container container, Level level) {
-        for (int i = 0; i < container.getContainerSize(); i++) {
-            if (matches(container, i)) {
+    public boolean matches(RecipeInput container, Level level) {
+        for (int i = 0; i < container.size(); i++) {
+            ItemStack itemStack = container.getItem(i);
+            if (!itemStack.isEmpty() && input.test(itemStack)) {
                 return true;
             }
         }
         return false;
     }
 
-    private boolean matches(Container container, int slot) {
-        ItemStack itemStack = container.getItem(slot);
-        if (itemStack.isEmpty()) return false;
-        return input.test(itemStack);
+    /**
+     * Picks one of the weighted outputs at random. Replaces the old {@code assemble} that relied on
+     * casting the container to a {@link net.minecraft.world.level.block.entity.BlockEntity} to reach the level random.
+     */
+    public ItemStack getWeightedResult(RandomSource random) {
+        return weightedOutputs.higherEntry(random.nextDouble() * weightedOutputs.lastKey()).getValue().copy();
     }
 
     @Override
-    public @NotNull ItemStack assemble(Container container) {
-        if (container instanceof BlockEntity blockEntity) {
-            return weightedOutputs.higherEntry(blockEntity.getLevel().random.nextDouble() * weightedOutputs.lastKey()).getValue().copy();
-        }
+    public @NotNull ItemStack assemble(RecipeInput container, HolderLookup.Provider registries) {
         return ItemStack.EMPTY;
     }
 
@@ -85,7 +81,7 @@ public abstract class MultiOutputAndSlotsRecipe implements Recipe<Container> {
     }
 
     @Override
-    public @NotNull ItemStack getResultItem() {
+    public @NotNull ItemStack getResultItem(HolderLookup.Provider registries) {
         return ItemStack.EMPTY;
     }
 
@@ -94,12 +90,40 @@ public abstract class MultiOutputAndSlotsRecipe implements Recipe<Container> {
         return true;
     }
 
-    @Override
-    public @NotNull ResourceLocation getId() {
-        return id;
+    /**
+     * Recovers the per-entry (non-cumulative) weights from the cumulative {@link #weightedOutputs} map so the
+     * recipe can be re-serialized. The cumulative key of each entry minus the previous key is its own weight.
+     */
+    List<WeightedOutput> weightedOutputsAsList() {
+        List<WeightedOutput> list = new ArrayList<>();
+        double previous = 0;
+        for (var entry : weightedOutputs.entrySet()) {
+            list.add(new WeightedOutput(entry.getValue(), entry.getKey() - previous));
+            previous = entry.getKey();
+        }
+        return list;
     }
 
-    public static abstract class Serializer<T extends MultiOutputAndSlotsRecipe> extends AbstractRecipeSerializer<T> {
+    private static NavigableMap<Double, ItemStack> buildCumulativeMap(List<WeightedOutput> outputs) {
+        NavigableMap<Double, ItemStack> map = new TreeMap<>();
+        double total = 0;
+        for (WeightedOutput output : outputs) {
+            total += output.weight();
+            map.put(total, output.item());
+        }
+        return map;
+    }
+
+    public record WeightedOutput(ItemStack item, double weight) {
+        // OPTIONAL_CODEC (not CODEC): the "nothing" chance is represented by an empty/AIR ItemStack, which the
+        // strict ItemStack.CODEC rejects (count must be 1-99, item must not be air).
+        public static final Codec<WeightedOutput> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ItemStack.OPTIONAL_CODEC.fieldOf("item").forGetter(WeightedOutput::item),
+                Codec.DOUBLE.fieldOf("weight").forGetter(WeightedOutput::weight)
+        ).apply(instance, WeightedOutput::new));
+    }
+
+    public static abstract class Serializer<T extends MultiOutputAndSlotsRecipe> implements RecipeSerializer<T> {
         protected final Constructor<T> constructor;
         protected final int defaultDuration;
 
@@ -108,62 +132,45 @@ public abstract class MultiOutputAndSlotsRecipe implements Recipe<Container> {
             this.defaultDuration = defaultDuration;
         }
 
-        private static NavigableMap<Double, ItemStack> weightedItemsFromJson(JsonArray outputsArray) {
-            NavigableMap<Double, ItemStack> items = new TreeMap<>();
-            double total = 0;
-            for (int i = 0; i < outputsArray.size(); ++i) {
-                JsonObject object = outputsArray.get(i).getAsJsonObject();
-                ItemStack item = ShapedRecipe.itemStackFromJson(object);
-                if (item.isEmpty()) continue;
-                total += GsonHelper.getAsDouble(object, "weight");
-                items.put(total, item);
-            }
-            return items;
+        @Override
+        public @NotNull MapCodec<T> codec() {
+            return RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    Ingredient.CODEC.fieldOf("input").forGetter(recipe -> recipe.input),
+                    WeightedOutput.CODEC.listOf().fieldOf("outputs").forGetter(MultiOutputAndSlotsRecipe::weightedOutputsAsList),
+                    Codec.INT.optionalFieldOf("duration", defaultDuration).forGetter(MultiOutputAndSlotsRecipe::getDuration)
+            ).apply(instance, (input, outputs, duration) -> constructor.construct(input, buildCumulativeMap(outputs), duration)));
         }
 
         @Override
-        public @NotNull T fromJson(ResourceLocation recipeId, JsonObject json) {
-            JsonElement jsonelement = GsonHelper.isArrayNode(json, "input") ? GsonHelper.getAsJsonArray(json,
-                    "input") : GsonHelper.getAsJsonObject(json, "input");
-            Ingredient input = Ingredient.fromJson(jsonelement);
-            NavigableMap<Double, ItemStack> outputs = weightedItemsFromJson(GsonHelper.getAsJsonArray(json, "outputs"));
-            double total = GsonHelper.getAsDouble(json, "total", outputs.lastKey());
-            double sumOfWeights = outputs.lastKey();
-            if (total > sumOfWeights) {
-                outputs.put(total, new ItemStack(Items.AIR));
-            } else if (total < sumOfWeights) {
-                FossilMod.LOGGER.warn("Recipe {} has total smaller than sum of weights {} < {}", recipeId, total, sumOfWeights);
-            }
-            int duration = GsonHelper.getAsInt(json, "duration", defaultDuration);
-            return constructor.construct(recipeId, input, outputs, duration);
-        }
-
-        @Override
-        public @NotNull T fromNetwork(ResourceLocation recipeId, FriendlyByteBuf buffer) {
-            Ingredient input = Ingredient.fromNetwork(buffer);
-            NavigableMap<Double, ItemStack> outputs = new TreeMap<>();
-            int outputSize = buffer.readVarInt();
-            for (int i = 0; i < outputSize; i++) {
-                outputs.put(buffer.readDouble(), buffer.readItem());
-            }
-            int duration = buffer.readVarInt();
-            return constructor.construct(recipeId, input, outputs, duration);
-        }
-
-        @Override
-        public void toNetwork(FriendlyByteBuf buffer, MultiOutputAndSlotsRecipe recipe) {
-            recipe.input.toNetwork(buffer);
-            buffer.writeVarInt(recipe.weightedOutputs.size());
-            for (Map.Entry<Double, ItemStack> output : recipe.weightedOutputs.entrySet()) {
-                buffer.writeDouble(output.getKey());
-                buffer.writeItem(output.getValue());
-            }
-            buffer.writeVarInt(recipe.duration);
+        public @NotNull StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
+            return StreamCodec.of(
+                    (buffer, recipe) -> {
+                        Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, recipe.input);
+                        List<WeightedOutput> list = recipe.weightedOutputsAsList();
+                        buffer.writeVarInt(list.size());
+                        for (WeightedOutput output : list) {
+                            buffer.writeDouble(output.weight());
+                            ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, output.item());
+                        }
+                        buffer.writeVarInt(recipe.getDuration());
+                    },
+                    buffer -> {
+                        Ingredient input = Ingredient.CONTENTS_STREAM_CODEC.decode(buffer);
+                        int size = buffer.readVarInt();
+                        List<WeightedOutput> list = new ArrayList<>();
+                        for (int i = 0; i < size; i++) {
+                            double weight = buffer.readDouble();
+                            list.add(new WeightedOutput(ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer), weight));
+                        }
+                        int duration = buffer.readVarInt();
+                        return constructor.construct(input, buildCumulativeMap(list), duration);
+                    }
+            );
         }
 
         @FunctionalInterface
         public interface Constructor<R> {
-            R construct(ResourceLocation recipeId, Ingredient input, NavigableMap<Double, ItemStack> outputs, int duration);
+            R construct(Ingredient input, NavigableMap<Double, ItemStack> outputs, int duration);
         }
     }
 }

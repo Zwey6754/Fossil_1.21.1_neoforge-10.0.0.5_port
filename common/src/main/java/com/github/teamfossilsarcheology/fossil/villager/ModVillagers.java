@@ -7,9 +7,13 @@ import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,10 +22,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Set;
 
 public class ModVillagers {
-    public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(FossilMod.MOD_ID, Registry.POINT_OF_INTEREST_TYPE_REGISTRY);
+    public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(FossilMod.MOD_ID, Registries.POINT_OF_INTEREST_TYPE);
     public static final DeferredRegister<VillagerProfession> PROFESSIONS = DeferredRegister.create(FossilMod.MOD_ID,
-            Registry.VILLAGER_PROFESSION_REGISTRY);
-
+            Registries.VILLAGER_PROFESSION);
 
     public static final RegistrySupplier<PoiType> ARCHEOLOGIST_POI = register("archeologist_poi", ModBlocks.WORKTABLE);
     public static final RegistrySupplier<VillagerProfession> ARCHEOLOGIST = register("archeologist", ARCHEOLOGIST_POI, SoundEvents.VILLAGER_WORK_FISHERMAN);
@@ -32,9 +35,26 @@ public class ModVillagers {
         POI_TYPES.register();
         PROFESSIONS.register();
         LifecycleEvent.SETUP.register(() -> {
-            PoiType.registerBlockStates(ARCHEOLOGIST_POI.get());
-            PoiType.registerBlockStates(PALEONTOLOGIST_POI.get());
+            registerBlockStates(ARCHEOLOGIST_POI);
+            registerBlockStates(PALEONTOLOGIST_POI);
         });
+    }
+
+    private static void registerBlockStates(RegistrySupplier<PoiType> supplier) {
+        Registry<PoiType> registry = BuiltInRegistries.POINT_OF_INTEREST_TYPE;
+        PoiType type = supplier.get();
+        registry.getResourceKey(type).ifPresentOrElse(poiTypeResourceKey -> {
+            // NeoForge auto-registers a PoiType's block states into PoiTypes.TYPE_BY_STATE via a registry
+            // add-callback the moment the type is registered, so a manual call here would be a duplicate and
+            // throw "defined in more than one PoI type". Only register the states the platform left unmapped
+            // (e.g. on Fabric/Forge, where there is no such callback).
+            Set<BlockState> unregistered = type.matchingStates().stream()
+                    .filter(state -> !PoiTypes.hasPoi(state))
+                    .collect(java.util.stream.Collectors.toSet());
+            if (!unregistered.isEmpty()) {
+                PoiTypes.registerBlockStates(registry.getHolderOrThrow(poiTypeResourceKey), unregistered);
+            }
+        }, () -> FossilMod.LOGGER.error("Failed to register point of interest: {}", supplier.getId()));
     }
 
     private static RegistrySupplier<PoiType> register(String name, RegistrySupplier<Block> block) {
@@ -42,14 +62,19 @@ public class ModVillagers {
     }
 
     private static RegistrySupplier<PoiType> register(String name, RegistrySupplier<Block> block, int maxTickets, int validRange) {
-        return POI_TYPES.register(name, () -> new PoiType(name, getBlockStates(block), maxTickets, validRange));
+        return POI_TYPES.register(name, () -> new PoiType(getBlockStates(block), maxTickets, validRange));
     }
 
     private static RegistrySupplier<VillagerProfession> register(String name, RegistrySupplier<PoiType> jobSite, @Nullable SoundEvent workSound) {
-        return PROFESSIONS.register(name, () -> new VillagerProfession(name, jobSite.get(), ImmutableSet.of(), ImmutableSet.of(), workSound));
+        return PROFESSIONS.register(name, () -> new VillagerProfession(name, holder -> holder.is(jobSite.getId()), holder -> holder.is(jobSite.getId()),
+                ImmutableSet.of(), ImmutableSet.of(), workSound));
     }
 
     private static Set<BlockState> getBlockStates(RegistrySupplier<Block> block) {
         return ImmutableSet.copyOf(block.get().getStateDefinition().getPossibleStates());
+    }
+
+    private static ResourceKey<PoiType> key(RegistrySupplier<VillagerProfession> name) {
+        return ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, name.getId());
     }
 }
